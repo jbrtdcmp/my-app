@@ -11,6 +11,9 @@ if (($argv[1] ?? '') === 'snapshot') {
         'municipality_fares' => $pdo->query('SELECT * FROM municipality_fares')->fetchAll(),
         'intertown_fares' => $pdo->query('SELECT * FROM intertown_fares')->fetchAll(),
         'fare_settings' => $pdo->query('SELECT * FROM fare_settings')->fetchAll(),
+        // Town franchise settings: tricycle colors and the way-back window.
+        'town_settings' => $pdo->query('SELECT * FROM town_settings')->fetchAll(),
+        'dispatch_settings' => $pdo->query('SELECT * FROM dispatch_settings')->fetchAll(),
         'max_log_id' => (int)$pdo->query('SELECT COALESCE(MAX(id), 0) FROM admin_activity_logs')->fetchColumn(),
         'max_notification_id' => (int)$pdo->query('SELECT COALESCE(MAX(id), 0) FROM notifications')->fetchColumn(),
         'max_ride_id' => (int)$pdo->query('SELECT COALESCE(MAX(id), 0) FROM rides')->fetchColumn(),
@@ -52,7 +55,16 @@ if (($argv[1] ?? '') === 'restore') {
         $pdo->prepare('UPDATE fare_settings SET student_discount_percent = ?, senior_discount_percent = ?, pwd_discount_percent = ?, updated_at = ? WHERE id = ?')
             ->execute([$row['student_discount_percent'], $row['senior_discount_percent'], $row['pwd_discount_percent'], $row['updated_at'], $row['id']]);
     }
-    echo "removed: $rides rides, $users test users, $alerts test alerts, $logs log rows, $notices notices; fares restored\n";
+    if (isset($snapshot['town_settings'])) {
+        $pdo->exec('DELETE FROM town_settings');
+        foreach ($snapshot['town_settings'] as $row) {
+            $pdo->prepare('INSERT INTO town_settings (municipality, tricycle_color, updated_at) VALUES (?, ?, ?)')->execute([$row['municipality'], $row['tricycle_color'], $row['updated_at']]);
+        }
+        foreach ($snapshot['dispatch_settings'] as $row) {
+            $pdo->prepare('UPDATE dispatch_settings SET return_window_minutes = ?, updated_at = ? WHERE id = ?')->execute([$row['return_window_minutes'], $row['updated_at'], $row['id']]);
+        }
+    }
+    echo "removed: $rides rides, $users test users, $alerts test alerts, $logs log rows, $notices notices; fares and town settings restored\n";
     echo 'remaining test users: ' . $pdo->query("SELECT COUNT(*) FROM users WHERE phone LIKE '+63999%'")->fetchColumn() . "\n";
     echo 'municipality_fares now: ' . json_encode($pdo->query("SELECT municipality, per_km_rate, is_placeholder FROM municipality_fares ORDER BY municipality")->fetchAll()) . "\n";
     echo 'intertown pairs now: ' . $pdo->query('SELECT COUNT(*) FROM intertown_fares')->fetchColumn() . "\n";

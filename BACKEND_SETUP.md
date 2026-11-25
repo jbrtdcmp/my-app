@@ -9,7 +9,7 @@ The API uses expiring bearer tokens, hashed passwords, and PDO prepared statemen
 ## One-time local setup
 
 1. Start **Apache** and **MySQL** in the XAMPP Control Panel.
-2. In phpMyAdmin, import `database/schema.sql`. It creates the `pasakja` database and its tables. Then import each file in `database/migrations/` in date order (oldest first): they add fares, live tracking, community alerts, password-reset requests, profile photos, driver license photos, account suspension, and the public-launch tables (sign-in limits, consent, account deletion, push notifications). Every migration is safe to run again.
+2. In phpMyAdmin, import `database/schema.sql`. It creates the `pasakja` database and its tables. Then import each file in `database/migrations/` in date order (oldest first): they add fares, live tracking, community alerts, password-reset requests, profile photos, driver license photos, account suspension, the public-launch tables (sign-in limits, consent, account deletion, push notifications), and the town franchise rules (`20261125_town_rules.sql`: franchise town per driver, destination town per ride, tricycle color per town, way-back window). Every migration is safe to run again.
 3. Copy `api/config.example.php` to `api/config.local.php`. Set your local database password there. The local config is ignored by Git, and the API refuses to run without it.
 4. For phone notifications, run `C:\xampp\php\php.exe scripts\generate-vapid-keys.php your-contact@example.com` and paste the three printed lines into `api/config.local.php`. Without them the app works, but the notifications card stays hidden.
 5. Copy `.env.example` to `.env.local`. Keep `VITE_API_BASE_URL=/api`; the Vite dev server forwards `/api` to `PASAKJA_API_PROXY_TARGET` (the Apache URL for this folder). Restart Vite after changing either value.
@@ -63,6 +63,7 @@ PASAKJA is an installable web app (`public/manifest.webmanifest`, `public/sw.js`
 ## API paths
 
 - `GET /health`
+- `GET /towns` (public: each town's tricycle color and the way-back window)
 - `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `POST /auth/logout`
 - `POST /auth/forgot` (reset request for an admin), `POST /auth/password` (change password)
 - `PATCH /me` (edit name, phone, email and home town; a new phone or email needs `current_password`), `DELETE /me` (delete my account; body `password`)
@@ -74,11 +75,11 @@ PASAKJA is an installable web app (`public/manifest.webmanifest`, `public/sw.js`
 - `GET /alerts` (community notices for the user's town plus their own ride, SOS and account notices)
 - `PUT /driver/id-photo` (a driver who isn't verified adds or replaces their license/ID photo; a rejected driver goes back to pending)
 - `GET /places/reverse?lat=&lng=` (street name for a map pin, from OpenStreetMap, cached)
-- Admin: `GET /admin/accounts`, `POST /admin/accounts/{id}/suspend` (body `reason`, shown to the user at sign-in) and `POST /admin/accounts/{id}/reactivate`; `GET /admin/drivers/{id}/id-photo` (each view is logged), `GET|POST /admin/alerts`, `DELETE /admin/alerts/{id}`; `GET /admin/password-resets`, `POST /admin/password-resets/{id}/resolve|dismiss`; `GET /admin/fares`, `PUT /admin/fares/municipalities/{town}`, `PUT /admin/fares/intertown`, `PUT /admin/fares/discounts`
+- Admin: `GET /admin/accounts`, `POST /admin/accounts/{id}/suspend` (body `reason`, shown to the user at sign-in) and `POST /admin/accounts/{id}/reactivate`; `GET /admin/drivers/{id}/id-photo` (each view is logged), `GET|POST /admin/alerts`, `DELETE /admin/alerts/{id}`; `GET /admin/password-resets`, `POST /admin/password-resets/{id}/resolve|dismiss`; `GET /admin/fares`, `PUT /admin/fares/municipalities/{town}`, `PUT /admin/fares/intertown`, `PUT /admin/fares/discounts`; `PUT /admin/towns` (body `colors` {town: color or null} and/or `return_window_minutes`), `PUT /admin/drivers/{id}/town` (body `franchise_town`)
 
 ## Driver approval
 
-Driver sign-up requires a photo of the driver's license or ID. The browser shrinks it (up to 1600px) before upload, and the API refuses photos that are too small to read. In **Dashboard → Drivers**, **Review ID** shows the photo next to the license number, plate, body number and TODA; Approve and Reject are in that dialog. ID photos are personal data: only admins can load them, one driver at a time, every view is recorded in `admin_activity_logs`, and the driver list never includes the photo itself. Phone numbers are stored as `+639…`, and sign-in accepts `0917…`, `917…` or `+63917…`.
+Driver sign-up requires the franchise town (where the tricycle is franchised) and a photo of the driver's license; TODA is optional. The browser shrinks the photo (up to 1600px) before upload, and the API refuses photos that are too small to read. In **Dashboard → Drivers**, **Review ID** shows the photo next to the license number, plate, body number, TODA and franchise town with that town's tricycle color; the admin can correct the franchise town there, and a driver can't be approved until it is set. Approve and Reject are in that dialog. Each town's tricycle color and the way-back window are in **Dashboard → Fares → Towns and tricycle colors**. The matching rules are in `docs/DISPATCH_ALGORITHM.md` and the reasons in `docs/TOWN_RULES.md`. ID photos are personal data: only admins can load them, one driver at a time, every view is recorded in `admin_activity_logs`, and the driver list never includes the photo itself. Phone numbers are stored as `+639…`, and sign-in accepts `0917…`, `917…` or `+63917…`.
 
 ## Forgot password
 

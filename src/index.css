@@ -613,6 +613,13 @@
   .auth-photo-button, .auth-photo-remove { position: relative; width: auto; height: var(--control-default); min-height: var(--control-default); display: inline-flex; align-items: center; gap: var(--space-xs); padding: 0 var(--space-lg); border: 1.5px solid var(--color-orange-light); border-radius: var(--radius-pill); color: var(--color-orange-dark); background: var(--color-orange-soft); font-size: var(--type-body); font-weight: 700; cursor: pointer; }
   .auth-photo-remove { margin-left: var(--space-xs); padding-inline: var(--space-md); border-color: transparent; color: var(--color-danger); background: transparent; }
   .auth-review-note { margin: 0; color: var(--color-ink-soft); font-size: var(--type-small); line-height: var(--line-small); }
+  .auth-franchise-color { display: flex; align-items: center; gap: var(--space-sm); margin: var(--space-xs) 0 0; color: var(--color-ink); font-size: var(--type-small); line-height: var(--line-small); font-weight: 600; }
+
+  /* Tricycle color by franchise town (components/TricycleColor.tsx) */
+  .tricycle-dot { display: inline-block; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.22); }
+  .tricycle-dot--unset { box-shadow: none; border: 1.5px dashed var(--color-ink-faint); }
+  .tricycle-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 2px 10px 2px 8px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); color: var(--color-ink); background: var(--color-surface); font-size: var(--type-caption); line-height: var(--line-caption); font-weight: 700; white-space: nowrap; }
+  .meta-pill--way-back { color: #1F5F8B; background: #E8F1F8; }
   .auth-notice, .auth-error-alert { display: flex; align-items: flex-start; gap: var(--space-sm); margin: var(--space-lg) 0 0; font-size: var(--type-small); line-height: var(--line-small); }
   .auth-notice { padding: var(--space-md); border-radius: var(--radius-control); color: var(--color-orange-dark); background: var(--color-orange-soft); }
   .auth-error-alert { padding: var(--space-md); border: 1px solid #F3C9C9; border-radius: var(--radius-control); color: #A93232; background: var(--color-danger-bg); }
@@ -771,6 +778,14 @@
   .fare-pair__edit { display: flex; align-items: flex-end; gap: var(--space-sm); }
   .fare-pair__edit .fare-field { width: 120px; }
   .fare-pair__edit .fare-field__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+  .town-color-name { display: flex; align-items: center; gap: var(--space-sm); }
+  .town-color-select { width: 140px; }
+  .town-colors-foot { padding: var(--space-md) var(--space-lg); border-top: 1px solid var(--color-border); }
+  .town-window-field { max-width: 180px; }
+  .driver-town-field { display: flex; flex-direction: column; gap: var(--space-xs); margin: 0 0 var(--space-md); }
+  .driver-town-field__row { display: flex; align-items: center; gap: var(--space-sm); }
+  .driver-town-field__row select { flex: 1; min-width: 0; }
+  .driver-town-field__hint { display: flex; align-items: center; gap: var(--space-sm); margin: 0; color: var(--color-ink-soft); font-size: var(--type-small); line-height: var(--line-small); }
   .fare-status { margin: 0; font-size: var(--type-small); line-height: var(--line-small); font-weight: 600; }
   .fare-status--saved { color: var(--color-success); }
   .fare-status--error { color: var(--color-danger); }

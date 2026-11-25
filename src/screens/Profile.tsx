@@ -8,6 +8,7 @@ import { ApiError, changePassword, deleteAccount, getDriverProfile, sendTestPush
 import { AVATAR_SIZE, ID_PHOTO_SIZE, resizeImageFile } from '../services/images';
 import { disablePush, enablePush, pushStatus, PushUnavailableError, type PushStatus } from '../services/push';
 import { formatWhen } from '../services/time';
+import { tricycleColorName } from '../components/TricycleColor';
 import type { AppRole } from '../navigation/roleRoutes';
 
 interface ProfileProps {
@@ -574,12 +575,15 @@ function DriverProfile({ user, onLogout, onUserChange, onAccountDeleted }: Omit<
       onAccountDeleted={onAccountDeleted}
       sections={[
         { title: 'Vehicle and verification', rows: [
+          { label: 'Franchise town', value: profile ? (profile.franchise_town
+            ? `${profile.franchise_town}${profile.tricycle_color ? ` · ${tricycleColorName(profile.tricycle_color)} tricycle` : ''}`
+            : 'Not set — ask the admin') : '' },
           { label: 'Plate number', value: profile?.plate_number ?? '' },
           { label: 'Body number', value: profile?.body_number ?? '' },
-          { label: 'TODA', value: profile?.toda_name ?? '' },
+          { label: 'TODA', value: profile ? (profile.toda_name || 'None') : '' },
           { label: 'Vehicle type', value: profile?.vehicle_type ? profile.vehicle_type.charAt(0).toUpperCase() + profile.vehicle_type.slice(1) : '' },
           { label: 'License number', value: profile?.license_number ?? '' },
-          { label: 'License / ID photo', value: profile ? (profile.has_id_photo ? `Uploaded${profile.id_photo_uploaded_at ? ` ${formatWhen(profile.id_photo_uploaded_at)}` : ''}` : 'Not uploaded') : '' },
+          { label: 'License photo', value: profile ? (profile.has_id_photo ? `Uploaded${profile.id_photo_uploaded_at ? ` ${formatWhen(profile.id_photo_uploaded_at)}` : ''}` : 'Not uploaded') : '' },
           { label: 'Approval status', value: profile?.verification_status ?? '' },
         ] },
         { title: 'Earnings', rows: profile ? [

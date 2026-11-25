@@ -28,7 +28,7 @@ function driverAt(int $id, float $kmNorth, ?int $idleMinutes): array
 }
 $ids = static fn(array $ranked): array => array_map(static fn(array $row): int => $row['driver_id'], $ranked);
 $visibleIds = static function (array $driverIds, array $ranked, int $seconds): array {
-    return array_values(array_filter($driverIds, static fn(int $id): bool => dispatchOfferFor($id, $ranked, $seconds)['visible']));
+    return array_values(array_filter($driverIds, static fn(int $id): bool => dispatchOfferFor($id, $ranked, $seconds, 'local')['visible']));
 };
 
 echo "Haversine distance\n";
@@ -67,13 +67,45 @@ check('at 19 s still only the top driver', $visibleIds($everyone, $ranked, 19) =
 check('at 20 s the second driver joins', $visibleIds($everyone, $ranked, 20) === [1, 2]);
 check('at 79 s all four ranked drivers, nobody else', $visibleIds($everyone, $ranked, 79) === [1, 2, 3, 4]);
 check('at 80 s everyone has had a turn, so it opens to all', $visibleIds($everyone, $ranked, 80) === $everyone);
-check('phase is offer while going driver by driver', dispatchOfferFor(2, $ranked, 0)['phase'] === 'offer');
-check('phase is open once everyone may see it', dispatchOfferFor(99, $ranked, 80)['phase'] === 'open');
-check('the offer reports the driver distance', dispatchOfferFor(2, $ranked, 0)['distance_km'] === $ranked[0]['distance_km']);
-check('an unranked driver has no distance', dispatchOfferFor(99, $ranked, 80)['distance_km'] === null);
+check('phase is offer while going driver by driver', dispatchOfferFor(2, $ranked, 0, 'local')['phase'] === 'offer');
+check('phase is open once everyone may see it', dispatchOfferFor(99, $ranked, 80, 'local')['phase'] === 'open');
+check('the offer reports the driver distance', dispatchOfferFor(2, $ranked, 0, 'local')['distance_km'] === $ranked[0]['distance_km']);
+check('an unranked driver has no distance', dispatchOfferFor(99, $ranked, 80, 'local')['distance_km'] === null);
 check('a negative wait is treated as 0 s', $visibleIds($everyone, $ranked, -5) === [2]);
 check('with no nearby online driver it is open to all at once', $visibleIds($everyone, [], 0) === $everyone);
 check('after a decline the next driver sees it at 0 s', $visibleIds($everyone, $afterDecline, 0) === [1]);
+
+echo "Town franchise rules\n";
+// dispatchTownRole(franchise, pickup town, destination town, last drop-off town, minutes since drop-off, window)
+check('a pickup in the driver\'s franchise town is local', dispatchTownRole('Madrid', 'Madrid', 'Cantilan', null, null, 45) === 'local');
+check('town names match regardless of case and spaces', dispatchTownRole(' madrid', 'Madrid', 'Carmen', null, null, 45) === 'local');
+check('a pickup in another town is refused', dispatchTownRole('Madrid', 'Cantilan', 'Carrascal', null, null, 45) === null);
+check('way back: dropped off in Cantilan 10 min ago, passenger going to Madrid', dispatchTownRole('Madrid', 'Cantilan', 'Madrid', 'Cantilan', 10, 45) === 'way_back');
+check('way back only when the passenger goes all the way to the franchise town', dispatchTownRole('Madrid', 'Cantilan', 'Carmen', 'Cantilan', 10, 45) === null);
+check('way back only from the town where the last trip ended', dispatchTownRole('Madrid', 'Carrascal', 'Madrid', 'Cantilan', 10, 45) === null);
+check('way back at exactly the window still counts', dispatchTownRole('Madrid', 'Cantilan', 'Madrid', 'Cantilan', 45, 45) === 'way_back');
+check('way back ends after the window', dispatchTownRole('Madrid', 'Cantilan', 'Madrid', 'Cantilan', 46, 45) === null);
+check('a window of 0 turns way-back trips off', dispatchTownRole('Madrid', 'Cantilan', 'Madrid', 'Cantilan', 0, 0) === null);
+check('no completed trip yet means no way back', dispatchTownRole('Madrid', 'Cantilan', 'Madrid', null, null, 45) === null);
+check('a driver without a franchise town gets no town rides', dispatchTownRole(null, 'Madrid', 'Madrid', 'Madrid', 5, 45) === null);
+check('a ride with no pickup town (older booking) is open to all', dispatchTownRole('Madrid', null, null, null, null, 45) === 'local');
+
+$cantilanRide = $pickup + ['municipality' => 'Cantilan', 'destination_municipality' => 'Madrid'];
+$townDriver = static fn(int $id, float $kmNorth, ?int $idle, string $town, ?string $lastDrop = null): array
+    => driverAt($id, $kmNorth, $idle) + ['franchise_town' => $town, 'last_dropoff_town' => $lastDrop];
+$townDrivers = [
+    $townDriver(40, 0.05, 30, 'Madrid', 'Cantilan'),   // Madrid driver who just dropped off here: way back
+    $townDriver(41, 0.40, 5, 'Cantilan'),              // Cantilan driver, farther away: local
+    $townDriver(42, 0.10, 300, 'Carrascal', 'Cantilan'), // Carrascal driver: the passenger isn't going to Carrascal
+    $townDriver(43, 0.20, 90, 'Madrid', 'Cantilan'),   // Madrid driver, but the drop-off was 90 min ago
+];
+$townRanked = dispatchRankDrivers($cantilanRide, $townDrivers, [], 45);
+check('locals first, then way-back drivers; others are left out', $ids($townRanked) === [41, 40], 'got ' . implode(', ', $ids($townRanked)));
+check('the ranking says why each driver may take it', array_column($townRanked, 'role') === ['local', 'way_back']);
+check('a way-back driver sees the request only after the locals\' turn', dispatchOfferFor(40, $townRanked, 0, 'way_back')['visible'] === false && dispatchOfferFor(40, $townRanked, 20, 'way_back')['visible'] === true);
+check('once open, a driver the town rules refuse still cannot see it', dispatchOfferFor(42, $townRanked, 600, null)['visible'] === false);
+check('once open, every driver the town rules allow sees it', dispatchOfferFor(77, $townRanked, 600, 'local')['visible'] === true && dispatchOfferFor(78, $townRanked, 600, 'way_back')['role'] === 'way_back');
+check('with no allowed driver online, the request waits for an allowed one', dispatchRankDrivers($cantilanRide, [$townDriver(50, 0.1, 5, 'Lanuza')], [], 45) === [] && dispatchOfferFor(50, [], 0, null)['visible'] === false);
 
 // Driver ride steps: each next status must name the status it comes from.
 check('Start pickup moves an accepted ride', rideStatusBefore('arriving') === 'accepted');

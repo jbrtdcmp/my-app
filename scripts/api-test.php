@@ -122,5 +122,16 @@ check('accepting a ride tells the passenger a driver was found', rideNotificatio
 check('completing a ride shows the fare without trailing zeros', str_contains(rideNotificationForPassenger('completed', 25.0)[2], '₱25 '));
 check('steps without a notice return nothing', rideNotificationForPassenger('finding') === null);
 
+// Town settings (tricycle colors and the way-back window)
+[$towns, $townErrors] = validateTownSettingsInput(['colors' => ['madrid' => 'Blue', 'Carmen' => null, 'Lanuza' => ''], 'return_window_minutes' => '30']);
+check('town colors are stored in lower case under the proper town name', $towns['colors'] === ['Madrid' => 'blue', 'Carmen' => null, 'Lanuza' => null] && $townErrors === []);
+check('the way-back window is read as minutes', $towns['return_window_minutes'] === 30);
+check('a color outside the list is refused', isset(validateTownSettingsInput(['colors' => ['Madrid' => 'purple-ish']])[1]['color_Madrid']));
+check('an unknown town is refused', isset(validateTownSettingsInput(['colors' => ['Surigao' => 'blue']])[1]['colors']));
+check('a window above 4 hours is refused', isset(validateTownSettingsInput(['return_window_minutes' => 241])[1]['return_window_minutes']));
+check('a negative or non-number window is refused', isset(validateTownSettingsInput(['return_window_minutes' => -1])[1]['return_window_minutes']) && isset(validateTownSettingsInput(['return_window_minutes' => true])[1]['return_window_minutes']));
+check('a window of 0 (way-back off) is allowed', validateTownSettingsInput(['return_window_minutes' => 0])[0]['return_window_minutes'] === 0);
+check('leaving the window out keeps it unchanged', validateTownSettingsInput(['colors' => []])[0]['return_window_minutes'] === null);
+
 echo "\n$passed passed, $failures failed\n";
 exit($failures === 0 ? 0 : 1);

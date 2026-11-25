@@ -61,6 +61,8 @@ $accounts = [
             'body_number' => '001',
             'license_number' => 'DEMO-LICENSE-001',
             'toda_name' => 'Demo TODA',
+            // The UAT bookings are in Carrascal, so the demo driver holds a Carrascal franchise.
+            'franchise_town' => 'Carrascal',
             'verification_status' => 'verified',
         ],
     ],
@@ -93,8 +95,8 @@ try {
     );
     $insertDriverProfile = $pdo->prepare(
         'INSERT INTO driver_profiles
-            (user_id, plate_number, body_number, license_number, toda_name, verification_status)
-         VALUES (?, ?, ?, ?, ?, ?)'
+            (user_id, plate_number, body_number, license_number, toda_name, franchise_town, verification_status)
+         VALUES (?, ?, ?, ?, ?, ?, ?)'
     );
 
     $created = [];
@@ -137,6 +139,7 @@ try {
                     $profile['body_number'],
                     $profile['license_number'],
                     $profile['toda_name'],
+                    $profile['franchise_town'],
                     $profile['verification_status'],
                 ]);
             }

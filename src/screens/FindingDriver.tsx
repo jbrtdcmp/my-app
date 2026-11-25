@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from 'react';
 import { IconCheckCircle, IconDriver, IconSignal } from '../components/Icons';
 import { cancelRide, getRide, rideFare, type ApiRide } from '../services/api';
+import { TricycleColorChip } from '../components/TricycleColor';
 
 interface FindingDriverProps { onFound: () => void; onCancel: () => void; rideId: number | null; }
 
@@ -67,7 +68,7 @@ export default function FindingDriver({ onFound, onCancel, rideId }: FindingDriv
           <span className="finding-radar__ring finding-radar__ring--late animate-pulse-ring"/>
           <span className="finding-radar__core"><IconDriver size={24}/></span>
         </div>
-        <div><h2 className="mb-2 text-2xl font-extrabold text-ink">Finding a tricycle{'.'.repeat(dots)}</h2><p className="text-sm text-ink-soft">Looking for available TODA-verified drivers nearby</p></div>
+        <div><h2 className="mb-2 text-2xl font-extrabold text-ink">Finding a tricycle{'.'.repeat(dots)}</h2><p className="text-sm text-ink-soft">{ride?.municipality ? `Looking for verified ${ride.municipality} tricycles nearby` : 'Looking for verified drivers nearby'}</p></div>
         {ride && <div className="app-card w-full text-left">
           <div className="route-line">
             <div className="route-line__rail" aria-hidden="true"><span className="route-dot route-dot--pickup"/><span className="mt-auto route-dot route-dot--destination"/></div>
@@ -88,6 +89,7 @@ export default function FindingDriver({ onFound, onCancel, rideId }: FindingDriv
       </> : <>
         <div className="grid h-24 w-24 place-items-center rounded-full bg-success-bg text-success animate-fade-in"><IconCheckCircle size={24} className="h-12 w-12"/></div>
         <div><p className="eyebrow mb-2 text-success">Driver found</p><h2 className="text-2xl font-extrabold text-ink">{ride?.driver_name || 'Your driver accepted'}</h2><p className="text-sm text-ink-soft">is on the way to your pickup</p></div>
+        {ride?.franchise_town && <TricycleColorChip color={ride.tricycle_color} town={ride.franchise_town}/>}
         {ride?.plate_number && <dl className="plate-grid w-full grid-cols-2"><div><dt>Plate</dt><dd>{ride.plate_number}</dd></div><div><dt>Body no.</dt><dd>{ride.body_number || '—'}</dd></div></dl>}
         <p className="text-xs text-ink-soft">Opening live tracking…</p>
       </>}

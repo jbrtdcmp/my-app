@@ -119,7 +119,56 @@ function pesoAmount(float $amount): string
 }
 
 // Version of the Terms of Use and Privacy Notice (src/screens/Legal.tsx TERMS_VERSION).
-const TERMS_VERSION = '2026-11-21';
+const TERMS_VERSION = '2026-11-25';
+
+// ---- Town franchise rules (docs/TOWN_RULES.md). Colors a town may paint its tricycles,
+// as the admin picks them (src/screens/admin/TownSettings.tsx has the same list).
+const TRICYCLE_COLORS = ['yellow', 'orange', 'red', 'maroon', 'pink', 'violet', 'blue', 'green', 'white', 'silver', 'black'];
+// The way-back window: 0 turns way-back trips off; at most 4 hours.
+const RETURN_WINDOW_MAX_MINUTES = 240;
+
+/**
+ * Checks the admin's town settings: a tricycle color per town (null = not set yet) and the
+ * way-back window in minutes. Either part may be left out. Returns [clean values, field errors].
+ *
+ * @return array{0: array{colors: array<string, ?string>, return_window_minutes: ?int}, 1: array<string, string>}
+ */
+function validateTownSettingsInput(array $input): array
+{
+    $errors = [];
+    $colors = [];
+    $given = $input['colors'] ?? [];
+    if (!is_array($given)) {
+        $errors['colors'] = 'Send the colors town by town.';
+        $given = [];
+    }
+    foreach ($given as $town => $color) {
+        $name = canonicalTown((string)$town);
+        if ($name === null) {
+            $errors['colors'] = 'Choose one of the five towns.';
+            continue;
+        }
+        if ($color === null || $color === '') {
+            $colors[$name] = null;
+            continue;
+        }
+        $color = is_string($color) ? strtolower(trim($color)) : '';
+        if (!in_array($color, TRICYCLE_COLORS, true)) {
+            $errors["color_{$name}"] = 'Choose a color from the list.';
+            continue;
+        }
+        $colors[$name] = $color;
+    }
+    $window = null;
+    if (array_key_exists('return_window_minutes', $input)) {
+        $value = $input['return_window_minutes'];
+        $valid = (is_int($value) || (is_string($value) && preg_match('/^\d{1,4}$/', trim($value))))
+            && (int)$value >= 0 && (int)$value <= RETURN_WINDOW_MAX_MINUTES;
+        if ($valid) $window = (int)$value;
+        else $errors['return_window_minutes'] = 'Use 0 to ' . RETURN_WINDOW_MAX_MINUTES . ' minutes (0 turns way-back trips off).';
+    }
+    return [['colors' => $colors, 'return_window_minutes' => $window], $errors];
+}
 
 /**
  * Stores Philippine mobile numbers one way: 09171234567, 9171234567, 639171234567
@@ -237,7 +286,7 @@ function validatedIdPhotoDataUrl(string $dataUrl): string
         return validatedImageDataUrl($dataUrl, 700000, 2400, 200);
     } catch (InvalidArgumentException $error) {
         throw new InvalidArgumentException($error->getMessage() === 'The photo size is not supported.'
-            ? 'The ID photo is too small to read. Take a closer, clearer photo.'
+            ? 'The license photo is too small to read. Take a closer, clearer photo.'
             : $error->getMessage());
     }
 }

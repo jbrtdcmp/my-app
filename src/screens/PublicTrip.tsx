@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Map from '../components/Map';
 import { Logo } from '../components/Logo';
 import { getPublicTrip } from '../services/api';
+import { TricycleColorChip } from '../components/TricycleColor';
 
 type PublicTripData = Awaited<ReturnType<typeof getPublicTrip>>;
 
@@ -51,6 +52,7 @@ export default function PublicTrip({ token }: { token: string }) {
           <p><span className="text-ink-soft">From: </span><span className="text-ink">{trip?.pickup || '—'}</span></p>
           <p><span className="text-ink-soft">To: </span><span className="text-ink">{trip?.destination || '—'}</span></p>
           {trip?.driver && <p><span className="text-ink-soft">Driver: </span><span className="text-ink">{trip.driver.name}{trip.driver.plate_number ? ` · ${trip.driver.plate_number}` : ''}</span></p>}
+          {trip?.driver?.franchise_town && <TricycleColorChip color={trip.driver.tricycle_color} town={trip.driver.franchise_town}/>}
         </div>
       </>}
       <p className="border-t border-border px-5 py-3 text-xs text-ink-soft">Read-only link. Personal contact details are hidden.</p>

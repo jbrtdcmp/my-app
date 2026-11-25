@@ -4,8 +4,8 @@ import { Logo } from '../components/Logo';
 
 // Bump this (and TERMS_VERSION in api/features_service.php) when either document changes,
 // so new sign-ups record which version they accepted.
-export const TERMS_VERSION = '2026-11-21';
-const EFFECTIVE_DATE = '21 November 2026';
+export const TERMS_VERSION = '2026-11-25';
+const EFFECTIVE_DATE = '25 November 2026';
 
 // Set at build time in .env: who runs PASAKJA and how people reach them.
 const OPERATOR = (import.meta.env.VITE_OPERATOR_NAME as string | undefined)?.trim() || 'the PASAKJA administrator';
@@ -26,7 +26,7 @@ function PrivacyNotice() {
     <Section title="What we collect">
       <ul>
         <li><strong>Your account:</strong> name, mobile number, email (optional), home town, password (stored only in scrambled form, never readable), and a profile photo if you add one.</li>
-        <li><strong>Drivers also give:</strong> plate number, body number, TODA, license number, vehicle type, and a photo of their driver’s license or ID.</li>
+        <li><strong>Drivers also give:</strong> the town where their tricycle is franchised, plate number, body number, TODA (if any), license number, vehicle type, and a photo of their driver’s license.</li>
         <li><strong>Location:</strong> the pickup point and destination you choose, your phone’s location when you book or send an SOS, and a driver’s location while they are online and during each ride (a trail of positions is saved with the ride).</li>
         <li><strong>Rides:</strong> times, places, fare, status, notes to the driver, ratings and comments.</li>
         <li><strong>Safety:</strong> SOS alerts with their location, and links you create to share a live trip.</li>
@@ -34,13 +34,13 @@ function PrivacyNotice() {
       </ul>
     </Section>
     <Section title="Why we use it">
-      <p>To create your account and keep it secure, match your booking with a nearby driver, show routes and fares, let passenger and driver find and contact each other during a ride, keep ride history, ratings and earnings, check drivers before they are approved, respond to SOS alerts and complaints, send you ride notices, and prepare ride summaries for the TODA and town.</p>
+      <p>To create your account and keep it secure, match your booking with a nearby driver allowed to pick up in your town, show routes and fares, let passenger and driver find and contact each other during a ride, keep ride history, ratings and earnings, check drivers before they are approved, respond to SOS alerts and complaints, send you ride notices, and prepare ride summaries for the TODA and town.</p>
     </Section>
     <Section title="Who can see it">
       <ul>
-        <li><strong>Passengers</strong> see their driver’s name, phone number, plate and body number, TODA, rating, and location during the ride.</li>
+        <li><strong>Passengers</strong> see their driver’s name, phone number, plate and body number, franchise town and tricycle color, TODA, rating, and location during the ride.</li>
         <li><strong>Drivers</strong> see a passenger’s name, pickup point, destination and note — not the passenger’s phone number.</li>
-        <li><strong>Anyone you send a shared trip link to</strong> sees the trip status, pickup and destination, and the driver’s name, plate and position, only while the ride is active and for at most 24 hours.</li>
+        <li><strong>Anyone you send a shared trip link to</strong> sees the trip status, pickup and destination, and the driver’s name, plate, tricycle color and position, only while the ride is active and for at most 24 hours.</li>
         <li><strong>PASAKJA admins</strong> see account and ride records, license photos (every view is recorded), and SOS alerts, so they can approve drivers, handle complaints and respond to emergencies.</li>
       </ul>
       <p>We do not sell or rent your information, and PASAKJA has no advertising.</p>
@@ -71,7 +71,7 @@ function PrivacyNotice() {
 function TermsOfUse() {
   return <>
     <Section title="What PASAKJA is">
-      <p>PASAKJA is a free service that connects passengers with TODA tricycle drivers in Carrascal, Cantilan, Madrid, Carmen and Lanuza. Drivers are not employees of PASAKJA; each ride is between the passenger and the driver.</p>
+      <p>PASAKJA is a free service that connects passengers with franchised tricycle drivers in Carrascal, Cantilan, Madrid, Carmen and Lanuza. Drivers are not employees of PASAKJA; they are independent drivers who join as partners, and each ride is between the passenger and the driver.</p>
     </Section>
     <Section title="Your account">
       <ul>
@@ -90,8 +90,9 @@ function TermsOfUse() {
     </Section>
     <Section title="For drivers">
       <ul>
-        <li>You must have a valid driver’s license, a registered tricycle and TODA membership, and be approved by a PASAKJA admin.</li>
-        <li>Follow traffic laws and your TODA’s rules, and charge only the fare shown in the app.</li>
+        <li>You must have a valid driver’s license and a tricycle franchised by one of the five towns, in that town’s color, and be approved by a PASAKJA admin. TODA membership is welcome but not required by PASAKJA.</li>
+        <li>You get ride requests picked up in your franchise town. After you drop a passenger in another town, you may for a short time (set by the admins, 45 minutes at first) take a passenger there who is going all the way to your franchise town, so you don’t return empty. That town’s own drivers are offered the ride first.</li>
+        <li>Follow traffic laws, your town’s franchise rules and your TODA’s rules, and charge only the fare shown in the app.</li>
         <li>Go online only when you can take rides, and keep your location on while online.</li>
       </ul>
     </Section>
@@ -99,7 +100,7 @@ function TermsOfUse() {
       <p>Fares for each town are set by PASAKJA admins following the rates of the TODA and the town, and the fare is shown before you book. Map routes and arrival times are estimates.</p>
     </Section>
     <Section title="Safety and SOS">
-      <p>The SOS button alerts PASAKJA admins. It does not replace calling 911 or your town’s hotlines: if you are in danger, call them first. We cannot promise that an admin will see an alert right away.</p>
+      <p>When a driver accepts, the app shows their plate, body number and tricycle color: check them before you get in. The SOS button alerts PASAKJA admins. It does not replace calling 911 or your town’s hotlines: if you are in danger, call them first. We cannot promise that an admin will see an alert right away.</p>
     </Section>
     <Section title="Not allowed">
       <p>Fake bookings, using another person’s number or account, harassment, threats, discrimination, false SOS alerts, and any attempt to break into or overload the system. Admins may suspend an account that breaks these rules; you will see the reason when you sign in.</p>

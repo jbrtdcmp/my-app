@@ -21,9 +21,11 @@ export interface AuthPayload {
   plateNumber: string;
   bodyNumber: string;
   licenseNumber: string;
+  // Drivers only: TODA membership is optional; the franchise town decides where they pick up.
   todaName: string;
+  franchiseTown: string;
   municipality?: string;
-  // Drivers only: resized photo of their license or ID (data URL) and vehicle type.
+  // Drivers only: resized photo of their driver's license (data URL) and vehicle type.
   idPhoto?: string;
   vehicleType?: string;
   // Sign-up only: the user ticked the Terms of Use and Privacy Notice box.
@@ -85,6 +87,7 @@ export interface ApiRide {
   pickup_label: string;
   destination_label: string;
   municipality: string;
+  destination_municipality?: string | null;
   ride_type: string;
   estimated_fare: number | null;
   final_fare: number | null;
@@ -101,24 +104,32 @@ export interface ApiRide {
   driver_phone?: string | null;
   plate_number?: string | null;
   body_number?: string | null;
+  // The driver's franchise town and that town's tricycle color, once a driver accepts.
+  franchise_town?: string | null;
+  tricycle_color?: string | null;
   // Driver ride lists only: distance from this driver to the pickup, and whether
   // the request is being offered driver by driver or is open to everyone.
   pickup_distance_km?: number | null;
   dispatch_phase?: 'offer' | 'open';
+  // Why the town rules let this driver take it: their franchise town, or on the way back to it.
+  dispatch_role?: DispatchRole;
 }
+
+export type DispatchRole = 'local' | 'way_back';
 
 export interface TrackingPoint { lat: number; lng: number; heading: number | null; accuracy?: number | null; last_seen_at?: string; stale?: boolean }
 export interface TrackingSnapshot {
   id: number;
   status: string;
   municipality: string;
+  destination_municipality: string | null;
   estimated_fare: number | null;
   final_fare: number | null;
   fare_distance_km: number | null;
   fare_breakdown: FareEstimate | null;
   pickup: { label: string; lat: number | null; lng: number | null };
   destination: { label: string; lat: number | null; lng: number | null };
-  driver: { id: number; name: string; phone: string; plate_number: string; body_number: string; toda_name: string } | null;
+  driver: { id: number; name: string; phone: string; plate_number: string; body_number: string; toda_name: string | null; franchise_town: string | null; tricycle_color: string | null } | null;
   position: TrackingPoint | null;
   stale: boolean;
   eta_minutes: number | null;
@@ -271,7 +282,7 @@ export async function sendDriverLocation(point: { lat: number; lng: number; head
   await request('driver/location', { method: 'POST', body: JSON.stringify(point) });
 }
 
-export interface DriverProfile { id: number; full_name: string; plate_number: string; body_number: string; license_number: string | null; toda_name: string; vehicle_type: string | null; has_id_photo: boolean; id_photo_uploaded_at: string | null; verification_status: string; total_rides: number; rides_today: number; earnings_today: number; rides_week: number; earnings_week: number; rides_month: number; earnings_month: number; earnings_total: number; rating: number }
+export interface DriverProfile { id: number; full_name: string; plate_number: string; body_number: string; license_number: string | null; toda_name: string | null; franchise_town: string | null; tricycle_color: string | null; vehicle_type: string | null; has_id_photo: boolean; id_photo_uploaded_at: string | null; verification_status: string; total_rides: number; rides_today: number; earnings_today: number; rides_week: number; earnings_week: number; rides_month: number; earnings_month: number; earnings_total: number; rating: number }
 
 export async function getDriverProfile(): Promise<DriverProfile> {
   const result = await request<{ profile: Omit<DriverProfile, 'has_id_photo'> & { has_id_photo: number | string | boolean } }>('driver/profile');
@@ -314,7 +325,7 @@ export async function revokeTripShare(rideId: number): Promise<void> {
   await request(`rides/${rideId}/share/revoke`, { method: 'POST', body: '{}' });
 }
 
-export interface PublicTripInfo { status: string; municipality: string | null; pickup: string; destination: string; driver: { name: string; plate_number: string } | null; position: { lat: number; lng: number; heading: number | null } | null; stale: boolean }
+export interface PublicTripInfo { status: string; municipality: string | null; pickup: string; destination: string; driver: { name: string; plate_number: string; franchise_town: string | null; tricycle_color: string | null } | null; position: { lat: number; lng: number; heading: number | null } | null; stale: boolean }
 
 export async function getPublicTrip(token: string): Promise<PublicTripInfo> {
   const result = await request<{ trip: PublicTripInfo }>(`trip/${encodeURIComponent(token)}`);
@@ -336,7 +347,7 @@ export async function updateEmergencyContact(contactId: number, phone: string): 
   await request(`admin/emergency-contacts/${contactId}`, { method: 'PATCH', body: JSON.stringify({ phone }) });
 }
 
-export interface AdminDriver { id: number; full_name: string; phone: string; plate_number: string; body_number: string; license_number: string | null; toda_name: string; vehicle_type: string | null; has_id_photo: boolean; id_photo_uploaded_at: string | null; verification_status: string; last_seen_at: string | null }
+export interface AdminDriver { id: number; full_name: string; phone: string; plate_number: string; body_number: string; license_number: string | null; toda_name: string | null; franchise_town: string | null; tricycle_color: string | null; vehicle_type: string | null; has_id_photo: boolean; id_photo_uploaded_at: string | null; verification_status: string; last_seen_at: string | null }
 
 export async function getAdminDrivers(): Promise<AdminDriver[]> {
   const result = await request<{ drivers: AdminDriver[] }>('admin/drivers');
@@ -518,6 +529,27 @@ export async function saveIntertownFare(origin: string, destination: string, fix
 
 export async function saveDiscounts(discounts: AdminFares['discounts']): Promise<AdminFares> {
   return request<AdminFares>('admin/fares/discounts', { method: 'PUT', body: JSON.stringify(discounts) });
+}
+
+// ---- Town franchise rules: each town's tricycle color and the way-back window (docs/TOWN_RULES.md)
+
+export interface TownRules {
+  towns: { municipality: string; tricycle_color: string | null; updated_at: string | null }[];
+  colors: string[];
+  return_window_minutes: number;
+  return_window_max: number;
+}
+
+export async function getTownRules(): Promise<TownRules> {
+  return request<TownRules>('towns');
+}
+
+export async function saveTownSettings(settings: { colors?: Record<string, string | null>; return_window_minutes?: number }): Promise<TownRules> {
+  return request<TownRules>('admin/towns', { method: 'PUT', body: JSON.stringify(settings) });
+}
+
+export async function setDriverFranchiseTown(driverId: number, franchiseTown: string): Promise<void> {
+  await request(`admin/drivers/${driverId}/town`, { method: 'PUT', body: JSON.stringify({ franchise_town: franchiseTown }) });
 }
 
 // ---- Place names for map pins

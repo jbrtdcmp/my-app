@@ -65,16 +65,23 @@ function sendQueuedPushes(array $config): void
  */
 function queueRideRequestPushes(PDO $pdo, int $rideId): void
 {
-    $ride = $pdo->prepare('SELECT pickup_label, destination_label, pickup_lat, pickup_lng, estimated_fare FROM rides WHERE id = ?');
+    $ride = $pdo->prepare('SELECT pickup_label, destination_label, pickup_lat, pickup_lng, municipality, destination_municipality, estimated_fare FROM rides WHERE id = ?');
     $ride->execute([$rideId]);
     $ride = $ride->fetch();
     if (!$ride || $ride['pickup_lat'] === null) return;
-    $drivers = $pdo->query("SELECT dp.user_id, dp.last_lat, dp.last_lng FROM driver_profiles dp JOIN users u ON u.id = dp.user_id
+    $drivers = $pdo->query("SELECT dp.user_id, dp.last_lat, dp.last_lng, dp.franchise_town,
+            last_ride.destination_municipality AS last_dropoff_town,
+            TIMESTAMPDIFF(MINUTE, last_ride.completed_at, CURRENT_TIMESTAMP) AS idle_minutes
+        FROM driver_profiles dp JOIN users u ON u.id = dp.user_id " . DISPATCH_LAST_RIDE_JOIN . "
         WHERE dp.verification_status = 'verified' AND u.is_active = 1 AND dp.last_lat IS NOT NULL AND dp.last_seen_at >= CURRENT_TIMESTAMP(3) - INTERVAL 15 MINUTE
           AND EXISTS (SELECT 1 FROM push_subscriptions ps WHERE ps.user_id = dp.user_id)
           AND NOT EXISTS (SELECT 1 FROM rides busy WHERE busy.driver_id = dp.user_id AND busy.status IN ('accepted', 'arriving', 'in_progress'))")->fetchAll();
+    $window = loadReturnWindowMinutes($pdo);
     $near = [];
     foreach ($drivers as $driver) {
+        // Only drivers the town rules allow: the pickup town's own, or one on the way back.
+        $driver['idle_minutes'] = $driver['idle_minutes'] === null ? null : (int)$driver['idle_minutes'];
+        if (dispatchRoleForRide($ride, $driver, $window) === null) continue;
         $km = dispatchHaversineKm((float)$ride['pickup_lat'], (float)$ride['pickup_lng'], (float)$driver['last_lat'], (float)$driver['last_lng']);
         if ($km <= DISPATCH_RADIUS_KM) $near[(int)$driver['user_id']] = $km;
     }
@@ -294,8 +301,65 @@ function adminFaresPayload(PDO $pdo): array
     ];
 }
 
+/** Each town's tricycle color and the way-back window, for passengers, drivers and the admin. */
+function townRulesPayload(PDO $pdo): array
+{
+    $colors = [];
+    foreach ($pdo->query('SELECT municipality, tricycle_color, updated_at FROM town_settings') as $row) $colors[$row['municipality']] = $row;
+    return [
+        'towns' => array_map(static fn(string $town): array => [
+            'municipality' => $town,
+            'tricycle_color' => $colors[$town]['tricycle_color'] ?? null,
+            'updated_at' => $colors[$town]['updated_at'] ?? null,
+        ], PASAKJA_TOWNS),
+        'colors' => TRICYCLE_COLORS,
+        'return_window_minutes' => loadReturnWindowMinutes($pdo),
+        'return_window_max' => RETURN_WINDOW_MAX_MINUTES,
+    ];
+}
+
 function handleFeatureRoutes(array $segments, string $method, array $config): void
 {
+    // ---- Town franchise rules: public, so the sign-up form can show each town's color.
+    if ($segments === ['towns'] && $method === 'GET') {
+        respond(townRulesPayload(database($config)));
+    }
+    if ($segments === ['admin', 'towns'] && $method === 'PUT') {
+        $admin = authenticatedUser($config);
+        requireRole($admin, 'admin');
+        [$settings, $errors] = validateTownSettingsInput(body());
+        if ($errors) throw new ApiError(422, 'Please correct the town settings.', $errors);
+        $pdo = database($config);
+        $pdo->beginTransaction();
+        $color = $pdo->prepare('INSERT INTO town_settings (municipality, tricycle_color) VALUES (?, ?) ON DUPLICATE KEY UPDATE tricycle_color = VALUES(tricycle_color)');
+        foreach ($settings['colors'] as $town => $value) $color->execute([$town, $value]);
+        if ($settings['return_window_minutes'] !== null) {
+            $pdo->prepare('INSERT INTO dispatch_settings (id, return_window_minutes) VALUES (1, ?) ON DUPLICATE KEY UPDATE return_window_minutes = VALUES(return_window_minutes)')
+                ->execute([$settings['return_window_minutes']]);
+        }
+        $pdo->commit();
+        logAdminActivity($pdo, $admin['id'], 'towns.updated', 'town_settings', null, $settings);
+        respond(townRulesPayload($pdo));
+    }
+    // The admin checks a driver's franchise (tricycle color, plate, MTOP) and corrects the town if needed.
+    if (count($segments) === 4 && $segments[0] === 'admin' && $segments[1] === 'drivers' && $segments[3] === 'town' && $method === 'PUT') {
+        $admin = authenticatedUser($config);
+        requireRole($admin, 'admin');
+        $driverId = routeId($segments[2]);
+        $input = body();
+        $town = canonicalTown(is_scalar($input['franchise_town'] ?? null) ? (string)$input['franchise_town'] : '');
+        if ($town === null) throw new ApiError(422, 'Choose one of the five towns.', ['franchise_town' => 'Choose one of the five towns.']);
+        $pdo = database($config);
+        $update = $pdo->prepare('UPDATE driver_profiles SET franchise_town = ? WHERE user_id = ?');
+        $update->execute([$town, $driverId]);
+        $exists = $pdo->prepare('SELECT 1 FROM driver_profiles WHERE user_id = ?');
+        $exists->execute([$driverId]);
+        if (!$exists->fetchColumn()) throw new ApiError(404, 'Driver profile not found.');
+        logAdminActivity($pdo, $admin['id'], 'driver.franchise_town_set', 'driver_profile', $driverId, ['franchise_town' => $town]);
+        notifyUser($pdo, $driverId, 'account', 'Franchise town updated', "An admin set your tricycle's franchise town to {$town}. You get ride requests picked up in {$town}, plus way-back trips to {$town}.");
+        respond(['driver' => ['id' => $driverId, 'franchise_town' => $town]]);
+    }
+
     // ---- Forgot password: record a request for an admin. Same reply whether or not the account exists.
     if ($segments === ['auth', 'forgot'] && $method === 'POST') {
         $identifier = trim((string)(body()['identifier'] ?? ''));

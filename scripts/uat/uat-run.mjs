@@ -103,7 +103,7 @@ const scenarios = [
       state.passengerToken = account.token;
       return { actual: `Account created (phone saved as ${account.user.phone}, town Carrascal) and signed in to Home.`, evidence: [form, await shot(P, 'UAT-03', 'signed-in')] };
     } },
-  { id: 'UAT-04', feature: 'Driver registration with license photo', role: 'Driver', steps: 'Open Sign up, choose Driver, fill in details, plate, body number, TODA, license number, upload a license photo, tick the Terms and Privacy box, tap Create account.', expected: 'A driver account is created as “pending” with the license photo saved for admin review.',
+  { id: 'UAT-04', feature: 'Driver registration with license photo', role: 'Driver', steps: 'Open Sign up, choose Driver, fill in details, franchise town, plate, body number, license number, TODA (optional), upload a license photo, tick the Terms and Privacy box, tap Create account.', expected: 'A driver account is created as “pending” with the license photo saved for admin review.',
     run: async () => {
       const art = await (await browser.newContext({ viewport: { width: 1200, height: 760 } })).newPage();
       await art.setContent(`<body style="margin:0;font:28px sans-serif;background:#e8f1f8"><div style="margin:40px;padding:40px;border:4px solid #1F5F8B;border-radius:24px;background:#fff;height:560px"><h1 style="margin:0 0 20px;color:#1F5F8B">DRIVER'S LICENSE (SAMPLE)</h1><p>Name: <b>UAT DRIVER</b></p><p>License No.: <b>${UAT_DRIVER.license}</b></p><p style="color:#B03535">TEST IMAGE ONLY — NOT A REAL ID</p></div></body>`);
@@ -117,7 +117,8 @@ const scenarios = [
       await ND.locator('input#auth-confirmPassword').fill(UAT_DRIVER.password);
       await ND.locator('input#auth-plateNumber').fill(UAT_DRIVER.plate);
       await ND.locator('input#auth-bodyNumber').fill(UAT_DRIVER.body);
-      await ND.locator('select#auth-todaName').selectOption('Carrascal TODA');
+      await ND.locator('select#auth-franchiseTown').selectOption('Carrascal');
+      await ND.locator('input#auth-todaName').fill('Carrascal TODA');
       await ND.locator('input#auth-licenseNumber').fill(UAT_DRIVER.license);
       await ND.locator('input#auth-id-photo').setInputFiles({ name: 'license.png', mimeType: 'image/png', buffer: license });
       await ND.locator('img.auth-photo-preview').waitFor();

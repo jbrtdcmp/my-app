@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { IconAdmin, IconAlerts, IconBookings, IconChart, IconCheckCircle, IconDriver, IconFile, IconMap, IconProfile, IconSearch, IconShield, IconUsers } from '../components/Icons';
 import { DataTable, ErrorState, StatCard as SharedStatCard, StatusBadge } from '../components/ui';
-import { getAdminDrivers, getAdminSos, getAdminSummary, getEmergencyContacts, resolveSos, updateEmergencyContact, verifyDriver, type AdminDriver, type AdminSummary, type EmergencyContact, type SosEvent } from '../services/api';
+import { TricycleColorDot } from '../components/TricycleColor';
+import { getAdminDrivers, getAdminSos, getAdminSummary, getEmergencyContacts, getTownRules, resolveSos, setDriverFranchiseTown, updateEmergencyContact, verifyDriver, type AdminDriver, type AdminSummary, type EmergencyContact, type SosEvent } from '../services/api';
 import AccountManager from './admin/AccountManager';
 import AlertComposer from './admin/AlertComposer';
 import DriverIdDialog from './admin/DriverIdDialog';
 import FareEditor from './admin/FareEditor';
 import PasswordResets from './admin/PasswordResets';
+import TownSettings from './admin/TownSettings';
 
 const DRIVERS_PER_PAGE = 8;
 
@@ -55,11 +57,12 @@ export default function AdminDashboard({ initialTab = 'overview', onTabChange }:
   const [reviewDriver, setReviewDriver] = useState<AdminDriver | null>(null);
   const [driverQuery, setDriverQuery] = useState('');
   const [driverPage, setDriverPage] = useState(1);
-  // Search matches name, phone, plate, body number, TODA or status.
+  const [townColors, setTownColors] = useState<Record<string, string | null>>({});
+  // Search matches name, phone, plate, body number, franchise town, TODA or status.
   const filteredDrivers = useMemo(() => {
     const query = driverQuery.trim().toLowerCase();
     if (!query) return drivers;
-    return drivers.filter(driver => [driver.full_name, driver.phone, driver.plate_number, driver.body_number, driver.toda_name, driver.verification_status]
+    return drivers.filter(driver => [driver.full_name, driver.phone, driver.plate_number, driver.body_number, driver.franchise_town, driver.toda_name, driver.verification_status]
       .some(value => String(value ?? '').toLowerCase().includes(query)));
   }, [drivers, driverQuery]);
   const driverPageCount = Math.max(1, Math.ceil(filteredDrivers.length / DRIVERS_PER_PAGE));
@@ -116,8 +119,15 @@ export default function AdminDashboard({ initialTab = 'overview', onTabChange }:
     if (tab !== 'drivers') return;
     let mounted = true;
     getAdminDrivers().then(rows => { if (mounted) { setDrivers(rows); setDriversError(''); } }).catch(error => { if (mounted) setDriversError(error instanceof Error ? error.message : 'Could not load drivers.'); });
+    getTownRules().then(rules => { if (mounted) setTownColors(Object.fromEntries(rules.towns.map(town => [town.municipality, town.tricycle_color]))); }).catch(() => undefined);
     return () => { mounted = false; };
   }, [tab]);
+  const changeFranchiseTown = async (id: number, town: string) => {
+    await setDriverFranchiseTown(id, town);
+    const update = (row: AdminDriver) => row.id === id ? { ...row, franchise_town: town, tricycle_color: townColors[town] ?? null } : row;
+    setDrivers(rows => rows.map(update));
+    setReviewDriver(current => current ? update(current) : current);
+  };
   const setDriverStatus = async (id: number, status: 'verified' | 'rejected') => {
     setUpdatingDriver(id);
     try { await verifyDriver(id, status); setDrivers(rows => rows.map(row => row.id === id ? { ...row, verification_status: status } : row)); }
@@ -134,9 +144,11 @@ export default function AdminDashboard({ initialTab = 'overview', onTabChange }:
     { key: 'driver', label: 'Driver', render: (driver: typeof drivers[number]) => <><p className="text-sm font-medium">{driver.full_name}</p><p className="text-xs text-ink-soft">{driver.phone}</p></> },
     { key: 'plate', label: 'Plate', render: (driver: typeof drivers[number]) => driver.plate_number },
     { key: 'body', label: 'Body No.', render: (driver: typeof drivers[number]) => driver.body_number },
-    { key: 'toda', label: 'TODA', render: (driver: typeof drivers[number]) => driver.toda_name },
+    { key: 'town', label: 'Franchise town', render: (driver: typeof drivers[number]) => driver.franchise_town
+      ? <><p className="flex items-center gap-2 text-sm font-medium"><TricycleColorDot color={driver.tricycle_color}/>{driver.franchise_town}</p>{driver.toda_name && <p className="text-xs text-ink-soft">{driver.toda_name}</p>}</>
+      : <span className="text-xs font-semibold text-danger">Not set</span> },
     { key: 'location', label: 'Last location', render: (driver: typeof drivers[number]) => driver.last_seen_at ? new Date(driver.last_seen_at).toLocaleString() : 'Never shared location' },
-    { key: 'id', label: 'License / ID', render: (driver: typeof drivers[number]) => driver.has_id_photo ? <span className="text-xs font-semibold text-success">Uploaded</span> : <span className="text-xs font-semibold text-danger">Missing</span> },
+    { key: 'id', label: 'License', render: (driver: typeof drivers[number]) => driver.has_id_photo ? <span className="text-xs font-semibold text-success">Uploaded</span> : <span className="text-xs font-semibold text-danger">Missing</span> },
     { key: 'status', label: 'Status', render: (driver: typeof drivers[number]) => <StatusBadge status={driver.verification_status}/> },
     // Approving happens in the ID dialog, so the admin always sees the license first.
     { key: 'actions', label: 'Actions', render: (driver: typeof drivers[number]) => <button type="button" onClick={() => setReviewDriver(driver)} className="text-link text-xs">{driver.verification_status === 'pending' ? 'Review ID' : 'View ID'}</button> },
@@ -274,16 +286,24 @@ export default function AdminDashboard({ initialTab = 'overview', onTabChange }:
             busy={updatingDriver === reviewDriver.id}
             onClose={() => setReviewDriver(null)}
             onDecision={status => { void setDriverStatus(reviewDriver.id, status).then(() => setReviewDriver(null)); }}
+            onTownChange={town => changeFranchiseTown(reviewDriver.id, town)}
+            townColors={townColors}
           />
         )}
 
         {tab === 'accounts' && <AccountManager/>}
 
         {tab === 'fares' && (
-          <div className="app-card">
-            <h3 className="section-title mb-1">Fares</h3>
-            <FareEditor/>
-          </div>
+          <>
+            <div className="app-card">
+              <h3 className="section-title mb-1">Fares</h3>
+              <FareEditor/>
+            </div>
+            <div className="app-card">
+              <h3 className="section-title mb-1">Towns and tricycle colors</h3>
+              <TownSettings/>
+            </div>
+          </>
         )}
 
         {tab === 'alerts' && (
