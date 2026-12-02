@@ -57,7 +57,7 @@ export default function TownSettings() {
       <section className="space-y-3" aria-labelledby="towns-colors">
         <div>
           <h4 id="towns-colors" className="fare-heading">Tricycle color by town</h4>
-          <p className="text-sm text-ink-soft">Each town paints its franchised tricycles one color. Passengers see it while their driver is coming, so they can spot the right tricycle. Confirm each color with the LGU or TODA.</p>
+          <p className="text-sm text-ink-soft">Each town paints its franchised tricycles one color. Passengers see it while their driver is coming, so they can spot the right tricycle. Confirm each color with the town (LGU).</p>
         </div>
         <div className="fare-card fare-card--list">
           {rules.towns.map(town => {

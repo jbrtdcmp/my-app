@@ -1,6 +1,6 @@
 // PASAKJA service worker: makes the app installable, shows an offline page when a
 // page can't load, and shows push notifications. It never caches ride or account data.
-const OFFLINE_CACHE = 'pasakja-offline-v1';
+const OFFLINE_CACHE = 'pasakja-offline-v2'; // bump when offline.html or the icon changes
 const OFFLINE_FILES = ['/offline.html', '/icon-192.png'];
 
 self.addEventListener('install', event => {

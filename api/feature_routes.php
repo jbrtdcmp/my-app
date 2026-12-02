@@ -499,7 +499,7 @@ function handleFeatureRoutes(array $segments, string $method, array $config): vo
     }
 
     // ---- Delete my account. Personal details are erased; ride records stay without a name,
-    // because the other person in each ride and the TODA still need them.
+    // because the other person in each ride and the town still need them.
     if ($segments === ['me'] && $method === 'DELETE') {
         $user = authenticatedUser($config);
         if ($user['role'] === 'admin') throw new ApiError(403, 'Admin accounts can’t be deleted from the app.');
@@ -524,7 +524,7 @@ function handleFeatureRoutes(array $segments, string $method, array $config): vo
             $pdo->prepare("UPDATE users SET full_name = 'Deleted user', phone = CONCAT('deleted-', id), email = NULL, municipality = NULL, avatar_data = NULL,
                     password_hash = ?, is_active = 0, suspended_at = NULL, suspension_reason = NULL, deleted_at = CURRENT_TIMESTAMP WHERE id = ?")
                 ->execute([password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT), $user['id']]);
-            $pdo->prepare("UPDATE driver_profiles SET license_number = '', id_photo_data = NULL, id_photo_uploaded_at = NULL, last_lat = NULL, last_lng = NULL, last_heading = NULL, last_accuracy = NULL, last_seen_at = NULL, verification_status = 'rejected' WHERE user_id = ?")->execute([$user['id']]);
+            $pdo->prepare("UPDATE driver_profiles SET plate_number = CONCAT('deleted-', user_id), body_number = '', license_number = '', id_type = NULL, id_photo_data = NULL, id_photo_uploaded_at = NULL, last_lat = NULL, last_lng = NULL, last_heading = NULL, last_accuracy = NULL, last_seen_at = NULL, verification_status = 'rejected' WHERE user_id = ?")->execute([$user['id']]);
             foreach (['DELETE FROM driver_locations WHERE driver_id = ?', 'DELETE FROM notifications WHERE user_id = ?', 'DELETE FROM password_reset_requests WHERE user_id = ?', 'DELETE FROM push_subscriptions WHERE user_id = ?', 'DELETE FROM api_tokens WHERE user_id = ?'] as $erase) {
                 $pdo->prepare($erase)->execute([$user['id']]);
             }
@@ -571,8 +571,12 @@ function handleFeatureRoutes(array $segments, string $method, array $config): vo
     if ($segments === ['driver', 'id-photo'] && $method === 'PUT') {
         $user = authenticatedUser($config);
         requireRole($user, 'driver');
+        $input = body();
+        // Which valid ID this is; drivers who signed up before ID types keep theirs unknown until they say.
+        $idType = validIdType($input['idType'] ?? null);
+        if ($idType === null) throw new ApiError(422, 'Choose which valid ID you are uploading.', ['idType' => 'Choose which valid ID you are uploading.']);
         try {
-            $photo = validatedIdPhotoDataUrl((string)(body()['image'] ?? ''));
+            $photo = validatedIdPhotoDataUrl((string)($input['image'] ?? ''));
         } catch (InvalidArgumentException $error) {
             throw new ApiError(422, $error->getMessage());
         }
@@ -584,8 +588,8 @@ function handleFeatureRoutes(array $segments, string $method, array $config): vo
         if ($profile['verification_status'] === 'verified') throw new ApiError(409, 'Your account is already verified. Ask an admin if your ID needs to be updated.');
         if ((int)$profile['uploaded_recently'] === 1) throw new ApiError(429, 'You sent a photo a moment ago. Wait a few minutes before sending another.');
         // A rejected driver who sends a new ID goes back into the review queue.
-        $pdo->prepare("UPDATE driver_profiles SET id_photo_data = ?, id_photo_uploaded_at = CURRENT_TIMESTAMP, verification_status = 'pending' WHERE user_id = ?")->execute([$photo, $user['id']]);
-        notifyAdmins($pdo, 'driver_id_uploaded', 'Driver ID uploaded', "{$user['full_name']} (plate {$profile['plate_number']}) uploaded an ID photo for review.", $user['id']);
+        $pdo->prepare("UPDATE driver_profiles SET id_photo_data = ?, id_type = ?, id_photo_uploaded_at = CURRENT_TIMESTAMP, verification_status = 'pending' WHERE user_id = ?")->execute([$photo, $idType, $user['id']]);
+        notifyAdmins($pdo, 'driver_id_uploaded', 'Driver ID uploaded', "{$user['full_name']} (plate {$profile['plate_number']}) uploaded a " . VALID_ID_TYPES[$idType] . ' for review.', $user['id']);
         respond(['verification_status' => 'pending', 'has_id_photo' => true]);
     }
 

@@ -147,7 +147,8 @@ function webPushSettings(array $config): ?array
     return [
         'public_key' => $public,
         'private_key_pem' => $private,
-        'subject' => (string)($config['vapid_subject'] ?? 'mailto:admin@example.com'),
+        // Push services want a contact for the sender. Without one set, use the site's own address.
+        'subject' => (string)($config['vapid_subject'] ?? (isset($_SERVER['HTTP_HOST']) ? 'https://' . $_SERVER['HTTP_HOST'] : 'mailto:admin@example.com')),
         'openssl_conf' => $config['openssl_conf'] ?? null,
     ];
 }

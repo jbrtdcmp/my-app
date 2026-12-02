@@ -418,13 +418,16 @@
   .app-sidebar__sos { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin: 0 var(--space-md) var(--space-sm); padding-inline: var(--space-md); border: 1px solid #F3C9C9; border-radius: var(--radius-control); color: #A93232; background: var(--color-danger-bg); font-size: var(--type-small); font-weight: 700; }
 
   /* Brand mark and avatar initials. */
-  /* PASAKJA logo lockup: the tricycle-P mark beside the wordmark (src/components/Logo.tsx). */
+  /* PASAKJA logo lockup: the tricycle-front mark beside the wordmark (src/components/Logo.tsx). */
   .brand-lockup { display: inline-flex; min-width: 0; align-items: center; gap: var(--space-md); }
   .brand-lockup > svg { flex: none; filter: drop-shadow(0 4px 10px rgba(191, 83, 26, 0.25)); }
   .brand-lockup__text { display: flex; min-width: 0; flex-direction: column; }
-  .brand-lockup__name { color: var(--color-ink); font-size: var(--type-title); line-height: var(--line-title); font-weight: 800; letter-spacing: .04em; }
+  /* Wordmark: lowercase "pasakja." in the app font, with an orange period. */
+  .brand-lockup__name { color: var(--color-ink); font-size: calc(var(--type-title) * 1.15); line-height: var(--line-title); font-weight: 700; letter-spacing: -.02em; }
+  .brand-lockup__dot { color: #EE6614; }
   .brand-lockup__tagline { overflow: hidden; color: var(--color-ink-soft); font-size: var(--type-small); line-height: var(--line-small); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
   .brand-lockup--light .brand-lockup__name { color: #fff; }
+  .brand-lockup--light .brand-lockup__dot { color: #FFD7B0; }
   .brand-lockup--light .brand-lockup__tagline { color: rgba(255, 255, 255, 0.9); }
   .brand-lockup--light > svg { filter: drop-shadow(0 8px 20px rgba(120, 50, 10, 0.3)); }
   .brand-lockup--large .brand-lockup__name { font-size: var(--type-display); line-height: var(--line-display); }
@@ -618,8 +621,9 @@
   /* Tricycle color by franchise town (components/TricycleColor.tsx) */
   .tricycle-dot { display: inline-block; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.22); }
   .tricycle-dot--unset { box-shadow: none; border: 1.5px dashed var(--color-ink-faint); }
-  .tricycle-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 2px 10px 2px 8px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); color: var(--color-ink); background: var(--color-surface); font-size: var(--type-caption); line-height: var(--line-caption); font-weight: 700; white-space: nowrap; }
+  .tricycle-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 2px 12px 2px 8px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); color: var(--color-ink); background: var(--color-surface); font-size: var(--type-caption); line-height: var(--line-caption); font-weight: 700; white-space: nowrap; }
   .meta-pill--way-back { color: #1F5F8B; background: #E8F1F8; }
+  .fare-sample-pill { color: var(--color-warning); background: var(--color-warning-bg); }
   .auth-notice, .auth-error-alert { display: flex; align-items: flex-start; gap: var(--space-sm); margin: var(--space-lg) 0 0; font-size: var(--type-small); line-height: var(--line-small); }
   .auth-notice { padding: var(--space-md); border-radius: var(--radius-control); color: var(--color-orange-dark); background: var(--color-orange-soft); }
   .auth-error-alert { padding: var(--space-md); border: 1px solid #F3C9C9; border-radius: var(--radius-control); color: #A93232; background: var(--color-danger-bg); }
@@ -689,6 +693,7 @@
   .fare-card__row strong { flex: none; color: var(--color-ink); font-weight: 700; white-space: nowrap; }
   .fare-card__total { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-md); margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px dashed var(--color-border-strong); color: var(--color-ink); font-weight: 800; }
   .fare-card__total strong { color: var(--color-ink); font-size: var(--type-display); line-height: var(--line-display); font-weight: 800; letter-spacing: -0.02em; }
+  .fare-card__sample { margin: var(--space-sm) 0 0; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-control); color: var(--color-warning); background: var(--color-warning-bg); font-size: var(--type-small); line-height: var(--line-small); font-weight: 600; }
   .active-ride-card { padding: var(--space-lg); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-float); }
   .booking-hint { margin: 0; color: var(--color-ink-soft); font-size: var(--type-small); line-height: var(--line-small); text-align: center; }
 
@@ -799,7 +804,8 @@
   .auth-forgot-sent { display: flex; align-items: flex-start; gap: var(--space-sm); margin: 0 0 var(--space-md); padding: var(--space-md); border-radius: var(--radius-control); color: var(--color-success); background: var(--color-success-bg); font-size: var(--type-body); line-height: var(--line-body); }
   .auth-forgot-sent svg { flex: none; margin-top: 2px; }
 
-  /* Driver license / ID: the admin's review dialog and the driver's upload card */
+  /* Driver valid ID: the admin's review dialog and the driver's upload card */
+  .driver-id-card__type { display: flex; flex-direction: column; gap: var(--space-xs); }
   .driver-id-dialog { max-width: 560px; max-height: calc(100dvh - var(--space-2xl)); overflow-y: auto; }
   .driver-id-dialog__loading { height: 220px; margin-bottom: var(--space-md); border-radius: var(--radius-control); }
   .driver-id-dialog__photo { margin: 0 0 var(--space-md); }

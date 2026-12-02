@@ -21,11 +21,11 @@ export interface AuthPayload {
   plateNumber: string;
   bodyNumber: string;
   licenseNumber: string;
-  // Drivers only: TODA membership is optional; the franchise town decides where they pick up.
-  todaName: string;
+  // Drivers only: which valid government ID they upload (src/services/validIds.ts) and their franchise town.
+  idType: string;
   franchiseTown: string;
   municipality?: string;
-  // Drivers only: resized photo of their driver's license (data URL) and vehicle type.
+  // Drivers only: resized photo of their valid ID (data URL) and vehicle type.
   idPhoto?: string;
   vehicleType?: string;
   // Sign-up only: the user ticked the Terms of Use and Privacy Notice box.
@@ -129,7 +129,7 @@ export interface TrackingSnapshot {
   fare_breakdown: FareEstimate | null;
   pickup: { label: string; lat: number | null; lng: number | null };
   destination: { label: string; lat: number | null; lng: number | null };
-  driver: { id: number; name: string; phone: string; plate_number: string; body_number: string; toda_name: string | null; franchise_town: string | null; tricycle_color: string | null } | null;
+  driver: { id: number; name: string; phone: string; plate_number: string; body_number: string; franchise_town: string | null; tricycle_color: string | null } | null;
   position: TrackingPoint | null;
   stale: boolean;
   eta_minutes: number | null;
@@ -179,17 +179,25 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     response = await fetch(`${API_BASE}/${path.replace(/^\//, '')}`, {
       ...init,
       headers,
-      credentials: 'omit',
+      // Same-site cookies must go along: free hosts such as InfinityFree answer requests without
+      // their browser-check cookie with a check page instead of passing them to PASAKJA.
+      // Sign-in itself uses the bearer token, not cookies.
+      credentials: 'same-origin',
     });
   } catch {
-    throw new ApiError('Could not connect to PASAKJA. Start Apache and MySQL in XAMPP, then try again.', 0);
+    throw new ApiError('Could not connect to PASAKJA. Check your internet connection, then try again.', 0);
   }
 
-  const result = await response.json().catch(() => ({})) as {
+  const parsed = await response.json().then(value => value, () => null) as ({
     error?: string;
     details?: Record<string, string>;
     estimate?: FareEstimate;
-  } & T;
+  } & T) | null;
+  // Anything that isn't PASAKJA's JSON (a host's check or error page) must not pass as success.
+  if (parsed === null && response.status !== 204) {
+    throw new ApiError('PASAKJA got an unexpected reply from the server. Reload the page and try again.', response.status || 0);
+  }
+  const result = (parsed ?? {}) as { error?: string; details?: Record<string, string>; estimate?: FareEstimate } & T;
   if (response.status === 401 && authToken && !path.startsWith('auth/login') && !path.startsWith('auth/register')) {
     storeAuthToken('');
     if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('pasakja:auth-expired'));
@@ -282,15 +290,15 @@ export async function sendDriverLocation(point: { lat: number; lng: number; head
   await request('driver/location', { method: 'POST', body: JSON.stringify(point) });
 }
 
-export interface DriverProfile { id: number; full_name: string; plate_number: string; body_number: string; license_number: string | null; toda_name: string | null; franchise_town: string | null; tricycle_color: string | null; vehicle_type: string | null; has_id_photo: boolean; id_photo_uploaded_at: string | null; verification_status: string; total_rides: number; rides_today: number; earnings_today: number; rides_week: number; earnings_week: number; rides_month: number; earnings_month: number; earnings_total: number; rating: number }
+export interface DriverProfile { id: number; full_name: string; plate_number: string; body_number: string; license_number: string | null; id_type: string | null; franchise_town: string | null; tricycle_color: string | null; vehicle_type: string | null; has_id_photo: boolean; id_photo_uploaded_at: string | null; verification_status: string; total_rides: number; rides_today: number; earnings_today: number; rides_week: number; earnings_week: number; rides_month: number; earnings_month: number; earnings_total: number; rating: number }
 
 export async function getDriverProfile(): Promise<DriverProfile> {
   const result = await request<{ profile: Omit<DriverProfile, 'has_id_photo'> & { has_id_photo: number | string | boolean } }>('driver/profile');
   return { ...result.profile, has_id_photo: Boolean(Number(result.profile.has_id_photo)) };
 }
 
-export async function uploadDriverIdPhoto(image: string): Promise<void> {
-  await request('driver/id-photo', { method: 'PUT', body: JSON.stringify({ image }) });
+export async function uploadDriverIdPhoto(image: string, idType: string): Promise<void> {
+  await request('driver/id-photo', { method: 'PUT', body: JSON.stringify({ image, idType }) });
 }
 
 export async function getRideTracking(rideId: number): Promise<TrackingSnapshot> {
@@ -347,7 +355,7 @@ export async function updateEmergencyContact(contactId: number, phone: string): 
   await request(`admin/emergency-contacts/${contactId}`, { method: 'PATCH', body: JSON.stringify({ phone }) });
 }
 
-export interface AdminDriver { id: number; full_name: string; phone: string; plate_number: string; body_number: string; license_number: string | null; toda_name: string | null; franchise_town: string | null; tricycle_color: string | null; vehicle_type: string | null; has_id_photo: boolean; id_photo_uploaded_at: string | null; verification_status: string; last_seen_at: string | null }
+export interface AdminDriver { id: number; full_name: string; phone: string; plate_number: string; body_number: string; license_number: string | null; id_type: string | null; franchise_town: string | null; tricycle_color: string | null; vehicle_type: string | null; has_id_photo: boolean; id_photo_uploaded_at: string | null; verification_status: string; last_seen_at: string | null }
 
 export async function getAdminDrivers(): Promise<AdminDriver[]> {
   const result = await request<{ drivers: AdminDriver[] }>('admin/drivers');

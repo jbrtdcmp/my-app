@@ -119,7 +119,30 @@ function pesoAmount(float $amount): string
 }
 
 // Version of the Terms of Use and Privacy Notice (src/screens/Legal.tsx TERMS_VERSION).
-const TERMS_VERSION = '2026-11-25';
+const TERMS_VERSION = '2026-11-26';
+
+// Government IDs a driver may upload (src/services/validIds.ts has the same list). Drivers
+// belong to different organizations, so PASAKJA asks for a valid ID, not a TODA.
+const VALID_ID_TYPES = [
+    'national_id' => 'National ID (PhilSys)',
+    'drivers_license' => 'Driver’s license (LTO)',
+    'umid' => 'UMID',
+    'sss' => 'SSS ID',
+    'philhealth' => 'PhilHealth ID',
+    'passport' => 'Passport',
+    'postal' => 'Postal ID',
+    'voters' => 'Voter’s ID',
+    'prc' => 'PRC ID',
+    'tin' => 'TIN ID',
+];
+
+/** The stored key of a valid ID type, or null when it isn't one of VALID_ID_TYPES. */
+function validIdType(mixed $value): ?string
+{
+    if (!is_string($value)) return null;
+    $key = strtolower(trim($value));
+    return array_key_exists($key, VALID_ID_TYPES) ? $key : null;
+}
 
 // ---- Town franchise rules (docs/TOWN_RULES.md). Colors a town may paint its tricycles,
 // as the admin picks them (src/screens/admin/TownSettings.tsx has the same list).
@@ -286,7 +309,7 @@ function validatedIdPhotoDataUrl(string $dataUrl): string
         return validatedImageDataUrl($dataUrl, 700000, 2400, 200);
     } catch (InvalidArgumentException $error) {
         throw new InvalidArgumentException($error->getMessage() === 'The photo size is not supported.'
-            ? 'The license photo is too small to read. Take a closer, clearer photo.'
+            ? 'The ID photo is too small to read. Take a closer, clearer photo.'
             : $error->getMessage());
     }
 }
@@ -322,7 +345,7 @@ function placeLabelFromNominatim(array $result): ?string
 function rideNotificationForPassenger(string $status, ?float $fare = null): ?array
 {
     return match ($status) {
-        'accepted' => ['ride_accepted', 'Driver found', 'A TODA driver accepted your ride and is getting ready.'],
+        'accepted' => ['ride_accepted', 'Driver found', 'A verified driver accepted your ride and is getting ready.'],
         'arriving' => ['ride_arriving', 'Driver on the way', 'Your driver is heading to your pickup point.'],
         'in_progress' => ['ride_started', 'Trip started', 'Enjoy your ride. Share your trip if you want someone to follow along.'],
         'completed' => ['ride_completed', 'Trip completed', $fare !== null

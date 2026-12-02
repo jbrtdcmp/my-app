@@ -8,6 +8,7 @@ import AlertComposer from './admin/AlertComposer';
 import DriverIdDialog from './admin/DriverIdDialog';
 import FareEditor from './admin/FareEditor';
 import PasswordResets from './admin/PasswordResets';
+import { validIdLabel } from '../services/validIds';
 import TownSettings from './admin/TownSettings';
 
 const DRIVERS_PER_PAGE = 8;
@@ -58,11 +59,11 @@ export default function AdminDashboard({ initialTab = 'overview', onTabChange }:
   const [driverQuery, setDriverQuery] = useState('');
   const [driverPage, setDriverPage] = useState(1);
   const [townColors, setTownColors] = useState<Record<string, string | null>>({});
-  // Search matches name, phone, plate, body number, franchise town, TODA or status.
+  // Search matches name, phone, plate, body number, franchise town or status.
   const filteredDrivers = useMemo(() => {
     const query = driverQuery.trim().toLowerCase();
     if (!query) return drivers;
-    return drivers.filter(driver => [driver.full_name, driver.phone, driver.plate_number, driver.body_number, driver.franchise_town, driver.toda_name, driver.verification_status]
+    return drivers.filter(driver => [driver.full_name, driver.phone, driver.plate_number, driver.body_number, driver.franchise_town, driver.verification_status]
       .some(value => String(value ?? '').toLowerCase().includes(query)));
   }, [drivers, driverQuery]);
   const driverPageCount = Math.max(1, Math.ceil(filteredDrivers.length / DRIVERS_PER_PAGE));
@@ -145,10 +146,10 @@ export default function AdminDashboard({ initialTab = 'overview', onTabChange }:
     { key: 'plate', label: 'Plate', render: (driver: typeof drivers[number]) => driver.plate_number },
     { key: 'body', label: 'Body No.', render: (driver: typeof drivers[number]) => driver.body_number },
     { key: 'town', label: 'Franchise town', render: (driver: typeof drivers[number]) => driver.franchise_town
-      ? <><p className="flex items-center gap-2 text-sm font-medium"><TricycleColorDot color={driver.tricycle_color}/>{driver.franchise_town}</p>{driver.toda_name && <p className="text-xs text-ink-soft">{driver.toda_name}</p>}</>
+      ? <><p className="flex items-center gap-2 text-sm font-medium"><TricycleColorDot color={driver.tricycle_color}/>{driver.franchise_town}</p></>
       : <span className="text-xs font-semibold text-danger">Not set</span> },
     { key: 'location', label: 'Last location', render: (driver: typeof drivers[number]) => driver.last_seen_at ? new Date(driver.last_seen_at).toLocaleString() : 'Never shared location' },
-    { key: 'id', label: 'License', render: (driver: typeof drivers[number]) => driver.has_id_photo ? <span className="text-xs font-semibold text-success">Uploaded</span> : <span className="text-xs font-semibold text-danger">Missing</span> },
+    { key: 'id', label: 'Valid ID', render: (driver: typeof drivers[number]) => driver.has_id_photo ? <span className="text-xs font-semibold text-success">{validIdLabel(driver.id_type) ?? 'Uploaded'}</span> : <span className="text-xs font-semibold text-danger">Missing</span> },
     { key: 'status', label: 'Status', render: (driver: typeof drivers[number]) => <StatusBadge status={driver.verification_status}/> },
     // Approving happens in the ID dialog, so the admin always sees the license first.
     { key: 'actions', label: 'Actions', render: (driver: typeof drivers[number]) => <button type="button" onClick={() => setReviewDriver(driver)} className="text-link text-xs">{driver.verification_status === 'pending' ? 'Review ID' : 'View ID'}</button> },
@@ -260,7 +261,7 @@ export default function AdminDashboard({ initialTab = 'overview', onTabChange }:
               <label className="relative min-w-0 flex-1 basis-48">
                 <span className="sr-only">Search drivers</span>
                 <IconSearch size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft"/>
-                <input type="search" value={driverQuery} onChange={event => { setDriverQuery(event.target.value); setDriverPage(1); }} placeholder="Search name, phone, plate or TODA" className="app-input pl-8"/>
+                <input type="search" value={driverQuery} onChange={event => { setDriverQuery(event.target.value); setDriverPage(1); }} placeholder="Search name, phone, plate or town" className="app-input pl-8"/>
               </label>
             </div>
             {driversError && <ErrorState className="mx-4 my-3" message={driversError}/>}

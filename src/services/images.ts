@@ -26,5 +26,5 @@ export async function resizeImageFile(file: File, { maxSide, maxChars }: { maxSi
 
 // Profile photo: shown small, so 320px is plenty.
 export const AVATAR_SIZE = { maxSide: 320, maxChars: 250000 };
-// Driver's license or ID: kept large enough for an admin to read the text.
+// Driver's valid ID: kept large enough for an admin to read the text.
 export const ID_PHOTO_SIZE = { maxSide: 1600, maxChars: 900000 };

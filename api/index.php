@@ -24,6 +24,8 @@ if (!file_exists($configFile)) {
     exit;
 }
 $config = require $configFile;
+// PASAKJA serves the Philippines (UTC+8, no daylight saving); hosts often run on UTC or US time.
+date_default_timezone_set($config['timezone'] ?? 'Asia/Manila');
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 $allowedOrigins = $config['allowed_origins'] ?? [];
 if ($origin !== '' && in_array($origin, $allowedOrigins, true)) {
@@ -45,6 +47,22 @@ final class ApiError extends RuntimeException
     {
         parent::__construct($message);
     }
+}
+
+// The Authorization header as PHP received it. Apache passes it as HTTP_AUTHORIZATION (see
+// api/.htaccess), as REDIRECT_HTTP_AUTHORIZATION after the rewrite on some hosts, or only through
+// getallheaders(); free hosts differ, so check all three.
+function authorizationHeader(): string
+{
+    foreach (['HTTP_AUTHORIZATION', 'REDIRECT_HTTP_AUTHORIZATION'] as $key) {
+        if (!empty($_SERVER[$key])) return (string)$_SERVER[$key];
+    }
+    if (function_exists('getallheaders')) {
+        foreach (getallheaders() as $name => $value) {
+            if (strcasecmp((string)$name, 'Authorization') === 0) return (string)$value;
+        }
+    }
+    return '';
 }
 
 function respond(array $data, int $status = 200): void
@@ -110,6 +128,9 @@ function database(array $config): PDO
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
+        // The database clock follows PHP's (Philippine time), whatever zone the host's server uses,
+        // so "today", ride times and location ages agree everywhere.
+        $pdo->exec("SET time_zone = '" . (new DateTimeImmutable('now'))->format('P') . "'");
     } catch (PDOException $error) {
         error_log('PASAKJA database connection failed: ' . $error->getMessage());
         throw new ApiError(503, 'Database is unavailable. Check the local database setup.');
@@ -132,7 +153,7 @@ function publicUser(array $user): array
 
 function authenticatedUser(array $config): array
 {
-    $header = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+    $header = authorizationHeader();
     if (!preg_match('/^Bearer\s+([a-f0-9]{64})$/i', $header, $matches)) throw new ApiError(401, 'Please sign in to continue.');
     $pdo = database($config);
     $statement = $pdo->prepare('SELECT u.id, u.full_name, u.phone, u.email, u.role, t.id AS token_id, t.last_used_at FROM api_tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = ? AND t.revoked_at IS NULL AND t.expires_at > CURRENT_TIMESTAMP AND u.is_active = 1 LIMIT 1');
@@ -298,10 +319,9 @@ try {
                 elseif (mb_strlen($value) > $max) $errors[$field] = "Use at most {$max} characters.";
                 $driverDetails[$field] = $value;
             }
-            // TODA membership is optional; the franchise town decides where the driver may pick up.
-            $toda = is_scalar($input['todaName'] ?? null) ? trim((string)$input['todaName']) : '';
-            if (mb_strlen($toda) > 120) $errors['todaName'] = 'Use at most 120 characters.';
-            $driverDetails['todaName'] = $toda !== '' ? $toda : null;
+            // Any valid government ID; drivers belong to different organizations, so no TODA is asked.
+            $idType = validIdType($input['idType'] ?? null);
+            if ($idType === null) $errors['idType'] = 'Choose which valid ID you are uploading.';
             $townInput = is_scalar($input['franchiseTown'] ?? null) ? trim((string)$input['franchiseTown']) : '';
             $franchiseTown = canonicalTown($townInput);
             if ($franchiseTown === null) $errors['franchiseTown'] = 'Choose the town where your tricycle is franchised.';
@@ -309,7 +329,7 @@ try {
             if (!in_array($vehicleType, VEHICLE_TYPES, true)) $errors['vehicleType'] = 'Choose a vehicle type.';
             // An admin checks this photo before approving the driver.
             if (!is_string($input['idPhoto'] ?? null) || trim($input['idPhoto']) === '') {
-                $errors['idPhoto'] = 'Upload a photo of your driver’s license.';
+                $errors['idPhoto'] = 'Upload a photo of your valid ID.';
             } else {
                 try {
                     $idPhoto = validatedIdPhotoDataUrl($input['idPhoto']);
@@ -328,13 +348,16 @@ try {
             $statement->execute([$name, $phone, $email !== '' ? $email : null, $municipality, password_hash($password, PASSWORD_DEFAULT), $role, TERMS_VERSION]);
             $userId = (int)$pdo->lastInsertId();
             if ($role === 'driver') {
-                $driver = $pdo->prepare('INSERT INTO driver_profiles (user_id, plate_number, body_number, license_number, toda_name, franchise_town, vehicle_type, id_photo_data, id_photo_uploaded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)');
-                $driver->execute([$userId, $driverDetails['plateNumber'], $driverDetails['bodyNumber'], $driverDetails['licenseNumber'], $driverDetails['todaName'], $franchiseTown, $vehicleType, $idPhoto]);
-                notifyAdmins($pdo, 'driver_signup', 'New driver waiting for approval', sprintf('%s (%s franchise, plate %s) signed up. Check their license and tricycle in Dashboard → Drivers.', $name, $franchiseTown, $driverDetails['plateNumber']), $userId);
+                $driver = $pdo->prepare('INSERT INTO driver_profiles (user_id, plate_number, body_number, license_number, id_type, franchise_town, vehicle_type, id_photo_data, id_photo_uploaded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)');
+                $driver->execute([$userId, $driverDetails['plateNumber'], $driverDetails['bodyNumber'], $driverDetails['licenseNumber'], $idType, $franchiseTown, $vehicleType, $idPhoto]);
+                notifyAdmins($pdo, 'driver_signup', 'New driver waiting for approval', sprintf('%s (%s franchise, plate %s) signed up. Check their ID and tricycle in Dashboard → Drivers.', $name, $franchiseTown, $driverDetails['plateNumber']), $userId);
             }
             $pdo->commit();
         } catch (PDOException $error) {
             if ($pdo->inTransaction()) $pdo->rollBack();
+            if ((string)$error->getCode() === '23000' && str_contains($error->getMessage(), 'driver_profiles_plate_unique')) {
+                throw new ApiError(409, 'That plate number is already registered to another driver.', ['plateNumber' => 'This plate is already registered. Check it, or ask a PASAKJA admin if you share this tricycle.']);
+            }
             if ((string)$error->getCode() === '23000') throw new ApiError(409, 'That phone number or email is already registered.');
             throw $error;
         }
@@ -372,7 +395,7 @@ try {
     }
 
     if ($segments === ['auth', 'me'] && $method === 'GET') {
-        if (empty($_SERVER['HTTP_AUTHORIZATION'])) respond(['user' => null]);
+        if (authorizationHeader() === '') respond(['user' => null]);
         $user = authenticatedUser($config);
         respond(['user' => publicUser($user + userProfileExtras(database($config), $user['id']))]);
     }
@@ -396,7 +419,7 @@ try {
         $user = authenticatedUser($config);
         requireRole($user, 'driver');
         $pdo = database($config);
-        $stmt = $pdo->prepare('SELECT u.id, u.full_name, dp.plate_number, dp.body_number, dp.license_number, dp.toda_name, dp.franchise_town, ts.tricycle_color, dp.vehicle_type, (dp.id_photo_data IS NOT NULL) AS has_id_photo, dp.id_photo_uploaded_at, dp.verification_status, (SELECT COALESCE(AVG(rt.stars), 0) FROM ride_ratings rt WHERE rt.driver_id = u.id) AS rating FROM users u JOIN driver_profiles dp ON dp.user_id = u.id LEFT JOIN town_settings ts ON ts.municipality = dp.franchise_town WHERE u.id = ?');
+        $stmt = $pdo->prepare('SELECT u.id, u.full_name, dp.plate_number, dp.body_number, dp.license_number, dp.id_type, dp.franchise_town, ts.tricycle_color, dp.vehicle_type, (dp.id_photo_data IS NOT NULL) AS has_id_photo, dp.id_photo_uploaded_at, dp.verification_status, (SELECT COALESCE(AVG(rt.stars), 0) FROM ride_ratings rt WHERE rt.driver_id = u.id) AS rating FROM users u JOIN driver_profiles dp ON dp.user_id = u.id LEFT JOIN town_settings ts ON ts.municipality = dp.franchise_town WHERE u.id = ?');
         $stmt->execute([$user['id']]);
         $profile = $stmt->fetch();
         if (!$profile) throw new ApiError(404, 'Driver profile not found.');
@@ -505,7 +528,7 @@ try {
         $user = authenticatedUser($config);
         requireRole($user, 'admin');
         // The ID photo itself is left out of the list; it is fetched one driver at a time.
-        $stmt = database($config)->query('SELECT u.id, u.full_name, u.phone, dp.plate_number, dp.body_number, dp.license_number, dp.toda_name, dp.franchise_town, ts.tricycle_color, dp.vehicle_type, (dp.id_photo_data IS NOT NULL) AS has_id_photo, dp.id_photo_uploaded_at, dp.verification_status, dp.last_seen_at FROM users u JOIN driver_profiles dp ON dp.user_id = u.id LEFT JOIN town_settings ts ON ts.municipality = dp.franchise_town WHERE u.deleted_at IS NULL ORDER BY FIELD(dp.verification_status, \'pending\', \'verified\', \'rejected\'), dp.created_at DESC');
+        $stmt = database($config)->query('SELECT u.id, u.full_name, u.phone, dp.plate_number, dp.body_number, dp.license_number, dp.id_type, dp.franchise_town, ts.tricycle_color, dp.vehicle_type, (dp.id_photo_data IS NOT NULL) AS has_id_photo, dp.id_photo_uploaded_at, dp.verification_status, dp.last_seen_at FROM users u JOIN driver_profiles dp ON dp.user_id = u.id LEFT JOIN town_settings ts ON ts.municipality = dp.franchise_town WHERE u.deleted_at IS NULL ORDER BY FIELD(dp.verification_status, \'pending\', \'verified\', \'rejected\'), dp.created_at DESC');
         respond(['drivers' => array_map(static fn(array $row): array => ['id' => (int)$row['id'], 'has_id_photo' => (bool)(int)$row['has_id_photo']] + $row, $stmt->fetchAll())]);
     }
 
@@ -526,8 +549,8 @@ try {
         $stmt->execute([$status, $driverId]);
         if ($stmt->rowCount() < 1) throw new ApiError(404, 'Driver profile not found or unchanged.');
         logAdminActivity(database($config), (int)$user['id'], 'driver.verification_updated', 'driver', (int)$driverId, ['status' => $status]);
-        if ($status === 'verified') notifyUser(database($config), (int)$driverId, 'driver_verified', 'You’re approved', 'Your TODA driver account is verified. Go online on the Requests screen to start getting rides.');
-        if ($status === 'rejected') notifyUser(database($config), (int)$driverId, 'driver_rejected', 'Driver application not approved', 'Check your details and upload a clear photo of your license or ID in Profile, or contact your TODA office.');
+        if ($status === 'verified') notifyUser(database($config), (int)$driverId, 'driver_verified', 'You’re approved', 'Your driver account is verified. Go online on the Requests screen to start getting rides.');
+        if ($status === 'rejected') notifyUser(database($config), (int)$driverId, 'driver_rejected', 'Driver application not approved', 'Check your details and upload a clear photo of a valid ID in Profile, or contact a PASAKJA admin.');
         respond(['ok' => true]);
     }
 
@@ -638,7 +661,7 @@ try {
         $rideId = filter_var($segments[1], FILTER_VALIDATE_INT);
         if (!$rideId) throw new ApiError(404, 'Ride not found.');
         $pdo = database($config);
-        $stmt = $pdo->prepare('SELECT r.*, d.full_name AS driver_name, d.phone AS driver_phone, dp.plate_number, dp.body_number, dp.toda_name, dp.franchise_town, ts.tricycle_color, dp.last_lat, dp.last_lng, dp.last_heading, dp.last_accuracy, dp.last_seen_at FROM rides r LEFT JOIN users d ON d.id = r.driver_id LEFT JOIN driver_profiles dp ON dp.user_id = r.driver_id LEFT JOIN town_settings ts ON ts.municipality = dp.franchise_town WHERE r.id = ?');
+        $stmt = $pdo->prepare('SELECT r.*, d.full_name AS driver_name, d.phone AS driver_phone, dp.plate_number, dp.body_number, dp.franchise_town, ts.tricycle_color, dp.last_lat, dp.last_lng, dp.last_heading, dp.last_accuracy, dp.last_seen_at FROM rides r LEFT JOIN users d ON d.id = r.driver_id LEFT JOIN driver_profiles dp ON dp.user_id = r.driver_id LEFT JOIN town_settings ts ON ts.municipality = dp.franchise_town WHERE r.id = ?');
         $stmt->execute([$rideId]);
         $ride = $stmt->fetch();
         if (!$ride) throw new ApiError(404, 'Ride not found.');
@@ -663,7 +686,7 @@ try {
                 $ride['route_fallback'] = $route['fallback'];
             }
         }
-        $driverDetails = $ride['driver_id'] ? ['id' => (int)$ride['driver_id'], 'name' => $ride['driver_name'], 'phone' => $ride['driver_phone'], 'plate_number' => $ride['plate_number'], 'body_number' => $ride['body_number'], 'toda_name' => $ride['toda_name'], 'franchise_town' => $ride['franchise_town'], 'tricycle_color' => $ride['tricycle_color']] : null;
+        $driverDetails = $ride['driver_id'] ? ['id' => (int)$ride['driver_id'], 'name' => $ride['driver_name'], 'phone' => $ride['driver_phone'], 'plate_number' => $ride['plate_number'], 'body_number' => $ride['body_number'], 'franchise_town' => $ride['franchise_town'], 'tricycle_color' => $ride['tricycle_color']] : null;
         respond(['ride' => ['id' => (int)$rideId, 'status' => $ride['status'], 'municipality' => $ride['municipality'], 'destination_municipality' => $ride['destination_municipality'],'estimated_fare' => $ride['estimated_fare'], 'final_fare' => $ride['final_fare'], 'fare_distance_km' => $ride['fare_distance_km'], 'fare_breakdown' => $ride['fare_breakdown'], 'pickup' => ['label' => $ride['pickup_label'], 'lat' => $ride['pickup_lat'] === null ? null : (float)$ride['pickup_lat'], 'lng' => $ride['pickup_lng'] === null ? null : (float)$ride['pickup_lng']], 'destination' => ['label' => $ride['destination_label'], 'lat' => $ride['destination_lat'] === null ? null : (float)$ride['destination_lat'], 'lng' => $ride['destination_lng'] === null ? null : (float)$ride['destination_lng']], 'driver' => $driverDetails, 'position' => $position, 'stale' => $position ? $position['stale'] : true, 'eta_minutes' => $ride['eta_minutes'] ?? null, 'distance_remaining_km' => $ride['distance_remaining_km'] ?? null, 'route' => $ride['route'] ?? null, 'route_fallback' => $ride['route_fallback'] ?? null]]);
     }
 
@@ -798,7 +821,7 @@ try {
         $rideId = filter_var($segments[1], FILTER_VALIDATE_INT);
         if (!$rideId) throw new ApiError(404, 'Ride not found.');
         $pdo = database($config);
-        $stmt = $pdo->prepare('SELECT r.*, p.full_name AS passenger_name, d.full_name AS driver_name, d.phone AS driver_phone, dp.plate_number, dp.body_number, dp.toda_name, dp.franchise_town, ts.tricycle_color FROM rides r JOIN users p ON p.id = r.passenger_id LEFT JOIN users d ON d.id = r.driver_id LEFT JOIN driver_profiles dp ON dp.user_id = r.driver_id LEFT JOIN town_settings ts ON ts.municipality = dp.franchise_town WHERE r.id = ?');
+        $stmt = $pdo->prepare('SELECT r.*, p.full_name AS passenger_name, d.full_name AS driver_name, d.phone AS driver_phone, dp.plate_number, dp.body_number, dp.franchise_town, ts.tricycle_color FROM rides r JOIN users p ON p.id = r.passenger_id LEFT JOIN users d ON d.id = r.driver_id LEFT JOIN driver_profiles dp ON dp.user_id = r.driver_id LEFT JOIN town_settings ts ON ts.municipality = dp.franchise_town WHERE r.id = ?');
         $stmt->execute([$rideId]);
         $ride = $stmt->fetch();
         if (!$ride) throw new ApiError(404, 'Ride not found.');

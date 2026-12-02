@@ -16,7 +16,7 @@ declare(strict_types=1);
 // 2. Local drivers come before way-back drivers. Then candidates are ranked by
 //    Haversine distance to the pickup in bands of DISPATCH_TIE_BAND_KM. Inside a
 //    band, the driver who has waited longest since their last completed ride
-//    goes first, like a TODA terminal queue.
+//    goes first, like a tricycle terminal queue (pila).
 // 3. The ride is offered to the top driver first, then opens to one more
 //    driver every DISPATCH_OFFER_SECONDS. A decline moves the next driver up.
 // 4. Once every candidate has had a turn, or nobody qualifies, the request is

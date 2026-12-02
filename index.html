@@ -4,10 +4,11 @@
     <!-- figma:head-start -->
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
-    <title>PASAKJA | Book a TODA tricycle</title>
+    <title>PASAKJA | Book a tricycle</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- use-credentials: InfinityFree answers cookie-less requests with its browser check, so Chrome needs the cookie to read the manifest and offer "Install app". -->
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
     <meta name="theme-color" content="#BF531A" />
     <!-- iPhone: open full screen when added to the Home Screen (needed for notifications there). -->
     <meta name="apple-mobile-web-app-capable" content="yes" />

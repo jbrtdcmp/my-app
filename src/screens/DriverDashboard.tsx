@@ -46,6 +46,7 @@ function RideRequestCard({ ride, onAccept, onDecline }: { ride: ApiRide; onAccep
       <div className="mb-4 flex flex-wrap gap-2">
         {ride.dispatch_role === 'way_back' && <span className="meta-pill meta-pill--way-back">Way back to {ride.destination_municipality}</span>}
         {ride.dispatch_phase === 'offer' && <span className="meta-pill bg-orange-soft text-orange-dark">Offered to you first</span>}
+        {ride.fare_breakdown?.is_placeholder && <span className="meta-pill fare-sample-pill">Sample fare</span>}
         <span className="meta-pill capitalize">{ride.ride_type.replace('_', ' ')}</span>
         <span className="meta-pill">Cash payment</span>
       </div>
@@ -144,7 +145,7 @@ export default function DriverDashboard({ onAcceptRide, onResumeRide }: DriverDa
           <IconTODA size={18}/>
           <strong>{profile?.verification_status === 'verified' ? 'Verified' : 'Verification pending'}</strong>
           <span className="min-w-0 truncate opacity-90">{profile
-            ? [profile.franchise_town ? `${profile.franchise_town} franchise` : 'Franchise town not set', profile.plate_number, profile.body_number, profile.toda_name].filter(Boolean).join(' · ')
+            ? [profile.franchise_town ? `${profile.franchise_town} franchise` : 'Franchise town not set', profile.plate_number, profile.body_number].filter(Boolean).join(' · ')
             : 'Driver details unavailable'}</span>
         </div>
 

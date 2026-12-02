@@ -11,13 +11,14 @@ import {
 import { Logo } from '../components/Logo';
 import { ApiError, getTownRules, requestPasswordReset, type AuthPayload, type TownRules } from '../services/api';
 import { TricycleColorDot, tricycleColorName } from '../components/TricycleColor';
+import { VALID_ID_TYPES } from '../services/validIds';
 import { LegalSheet, type LegalDocument } from './Legal';
 import { ID_PHOTO_SIZE, resizeImageFile } from '../services/images';
 import { AppButton, AppInput, AppSelect, FormField, Stack } from '../components/ui';
 
 type Role = 'passenger' | 'driver';
 type AuthMode = 'login' | 'register';
-type AuthField = 'name' | 'phone' | 'email' | 'password' | 'confirmPassword' | 'plateNumber' | 'bodyNumber' | 'licenseNumber' | 'todaName' | 'franchiseTown' | 'municipality';
+type AuthField = 'name' | 'phone' | 'email' | 'password' | 'confirmPassword' | 'plateNumber' | 'bodyNumber' | 'licenseNumber' | 'idType' | 'franchiseTown' | 'municipality';
 
 interface AuthProps {
   onAuth: (role: Role, payload: AuthPayload) => Promise<void>;
@@ -139,7 +140,7 @@ export default function Auth({ onAuth, notice, onBack, initialMode = 'login', on
   const [idPhotoError, setIdPhotoError] = useState('');
   const [form, setForm] = useState({
     phone: '', password: '', name: '', email: '',
-    plateNumber: '', bodyNumber: '', licenseNumber: '', todaName: '', franchiseTown: '',
+    plateNumber: '', bodyNumber: '', licenseNumber: '', idType: '', franchiseTown: '',
   });
 
   useEffect(() => () => {
@@ -178,6 +179,7 @@ export default function Auth({ onAuth, notice, onBack, initialMode = 'login', on
     if (field === 'bodyNumber' && !value) return 'Body number is required';
     if (field === 'licenseNumber' && !value) return 'License number is required';
     if (field === 'franchiseTown' && !value) return 'Select the town where your tricycle is franchised';
+    if (field === 'idType' && !value) return 'Select which valid ID you are uploading';
     return '';
   };
 
@@ -233,7 +235,7 @@ export default function Auth({ onAuth, notice, onBack, initialMode = 'login', on
     setIdPhoto(null);
     setIdPhotoUrl('');
     if (photoInputRef.current) photoInputRef.current.value = '';
-    if (submitAttempted) setFieldErrors(current => ({ ...current, idPhoto: 'Upload a photo of your driver’s license' }));
+    if (submitAttempted) setFieldErrors(current => ({ ...current, idPhoto: 'Upload a photo of your valid ID' }));
   };
 
   const switchMode = () => {
@@ -253,13 +255,13 @@ export default function Auth({ onAuth, notice, onBack, initialMode = 'login', on
     setSubmitAttempted(true);
     const fields: string[] = mode === 'login' ? ['phone', 'password'] : [
       'name', 'phone', 'email', 'municipality', 'password', 'confirmPassword',
-      ...(role === 'driver' ? ['franchiseTown', 'plateNumber', 'bodyNumber', 'licenseNumber', 'idPhoto'] : []),
+      ...(role === 'driver' ? ['franchiseTown', 'plateNumber', 'bodyNumber', 'licenseNumber', 'idType', 'idPhoto'] : []),
       'acceptTerms',
     ];
     const errors: Record<string, string> = {};
     for (const field of fields) {
       const message = field === 'idPhoto'
-        ? (idPhoto ? '' : 'Upload a photo of your driver’s license')
+        ? (idPhoto ? '' : 'Upload a photo of your valid ID')
         : field === 'acceptTerms'
           ? (acceptTerms ? '' : 'Tick the box to agree to the Terms of Use and Privacy Notice')
           : validateField(field);
@@ -283,7 +285,7 @@ export default function Auth({ onAuth, notice, onBack, initialMode = 'login', on
         try {
           driverDocuments = { idPhoto: await resizeImageFile(idPhoto, ID_PHOTO_SIZE), vehicleType: vehicleType || 'tricycle' };
         } catch (photoError) {
-          setIdPhotoError(photoError instanceof Error ? photoError.message : 'That license photo could not be prepared. Try another one.');
+          setIdPhotoError(photoError instanceof Error ? photoError.message : 'That ID photo could not be prepared. Try another one.');
           photoInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           return;
         }
@@ -338,7 +340,7 @@ export default function Auth({ onAuth, notice, onBack, initialMode = 'login', on
                       setFieldErrors(current => {
                         const next = { ...current };
                         if (selectedRole === 'passenger') {
-                          for (const key of ['franchiseTown', 'plateNumber', 'bodyNumber', 'licenseNumber', 'todaName', 'idPhoto']) delete next[key];
+                          for (const key of ['franchiseTown', 'plateNumber', 'bodyNumber', 'licenseNumber', 'idType', 'idPhoto']) delete next[key];
                         }
                         return next;
                       });
@@ -546,9 +548,6 @@ export default function Auth({ onAuth, notice, onBack, initialMode = 'login', on
               <FormField id="auth-licenseNumber" label="Driver’s license number" error={fieldErrors.licenseNumber}>
                 <AppInput {...field('licenseNumber')} id="auth-licenseNumber" value={form.licenseNumber} onChange={event => changeField('licenseNumber', event.target.value)} disabled={isSubmitting} placeholder="N02-00-000000" className="auth-input"/>
               </FormField>
-              <FormField id="auth-todaName" label="TODA (optional)" helper="Your tricycle operators and drivers association, if you belong to one." error={fieldErrors.todaName}>
-                <AppInput {...field('todaName')} id="auth-todaName" value={form.todaName} onChange={event => changeField('todaName', event.target.value)} disabled={isSubmitting} maxLength={120} placeholder="Leave blank if none" className="auth-input"/>
-              </FormField>
               <FormField id="auth-vehicleType" label="Vehicle type">
                 <AppSelect id="auth-vehicleType" value={vehicleType} onChange={event => setVehicleType(event.target.value)} disabled={isSubmitting} className="auth-input">
                   <option value="">Select vehicle type</option>
@@ -556,7 +555,13 @@ export default function Auth({ onAuth, notice, onBack, initialMode = 'login', on
                 </AppSelect>
               </FormField>
               <div className="auth-photo-field">
-                <label className="field-label" htmlFor="auth-id-photo">Driver’s license photo</label>
+                <FormField id="auth-idType" label="Valid ID" helper="Any government-issued ID with your photo and name, such as a National ID, PhilHealth ID or driver’s license." error={fieldErrors.idType}>
+                  <AppSelect {...field('idType')} id="auth-idType" value={form.idType} onChange={event => changeField('idType', event.target.value)} disabled={isSubmitting} className="auth-input">
+                    <option value="">Select the ID you will upload</option>
+                    {VALID_ID_TYPES.map(type => <option key={type.value} value={type.value}>{type.label}</option>)}
+                  </AppSelect>
+                </FormField>
+                <label className="field-label" htmlFor="auth-id-photo">Photo of your valid ID</label>
                 <input
                   id="auth-id-photo"
                   ref={photoInputRef}
@@ -570,17 +575,17 @@ export default function Auth({ onAuth, notice, onBack, initialMode = 'login', on
                 />
                 <div className="auth-photo-actions">
                   {idPhotoUrl
-                    ? <img src={idPhotoUrl} alt="Selected license photo preview" className="auth-photo-preview"/>
+                    ? <img src={idPhotoUrl} alt="Selected ID photo preview" className="auth-photo-preview"/>
                     : <div className="auth-photo-placeholder"><IconCamera size={20}/></div>}
                   <div>
-                    <button type="button" className="auth-photo-button" onClick={() => photoInputRef.current?.click()} disabled={isSubmitting}>{idPhoto ? 'Replace' : 'Upload license photo'}</button>
+                    <button type="button" className="auth-photo-button" onClick={() => photoInputRef.current?.click()} disabled={isSubmitting}>{idPhoto ? 'Replace' : 'Upload ID photo'}</button>
                     {idPhoto && <button type="button" className="auth-photo-remove" onClick={removePhoto} disabled={isSubmitting}><IconX size={14}/>Remove</button>}
                     <p className="field-helper">A clear photo of the front where the text is readable. Only PASAKJA admins can see it.</p>
                   </div>
                 </div>
                 <FieldError id="auth-idPhoto-error" message={idPhotoError || fieldErrors.idPhoto}/>
               </div>
-              <p className="auth-review-note">Before you can go online, an admin checks your license and that your tricycle’s color and plate match your franchise town.</p>
+              <p className="auth-review-note">Before you can go online, an admin checks your ID and that your tricycle’s color and plate match your franchise town.</p>
             </section>
           )}
         </Stack>

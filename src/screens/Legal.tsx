@@ -4,13 +4,13 @@ import { Logo } from '../components/Logo';
 
 // Bump this (and TERMS_VERSION in api/features_service.php) when either document changes,
 // so new sign-ups record which version they accepted.
-export const TERMS_VERSION = '2026-11-25';
-const EFFECTIVE_DATE = '25 November 2026';
+export const TERMS_VERSION = '2026-11-26';
+const EFFECTIVE_DATE = '26 November 2026';
 
 // Set at build time in .env: who runs PASAKJA and how people reach them.
 const OPERATOR = (import.meta.env.VITE_OPERATOR_NAME as string | undefined)?.trim() || 'the PASAKJA administrator';
 const CONTACT = (import.meta.env.VITE_SUPPORT_CONTACT as string | undefined)?.trim() || '';
-const contactLine = CONTACT ? `${OPERATOR} at ${CONTACT}` : `${OPERATOR} through your TODA office or a PASAKJA admin`;
+const contactLine = CONTACT ? `${OPERATOR} at ${CONTACT}` : `${OPERATOR} through a PASAKJA admin`;
 
 export type LegalDocument = 'privacy' | 'terms';
 
@@ -26,7 +26,7 @@ function PrivacyNotice() {
     <Section title="What we collect">
       <ul>
         <li><strong>Your account:</strong> name, mobile number, email (optional), home town, password (stored only in scrambled form, never readable), and a profile photo if you add one.</li>
-        <li><strong>Drivers also give:</strong> the town where their tricycle is franchised, plate number, body number, TODA (if any), license number, vehicle type, and a photo of their driver’s license.</li>
+        <li><strong>Drivers also give:</strong> the town where their tricycle is franchised, plate number, body number, license number, vehicle type, and a photo of one valid government ID with the kind of ID.</li>
         <li><strong>Location:</strong> the pickup point and destination you choose, your phone’s location when you book or send an SOS, and a driver’s location while they are online and during each ride (a trail of positions is saved with the ride).</li>
         <li><strong>Rides:</strong> times, places, fare, status, notes to the driver, ratings and comments.</li>
         <li><strong>Safety:</strong> SOS alerts with their location, and links you create to share a live trip.</li>
@@ -34,14 +34,14 @@ function PrivacyNotice() {
       </ul>
     </Section>
     <Section title="Why we use it">
-      <p>To create your account and keep it secure, match your booking with a nearby driver allowed to pick up in your town, show routes and fares, let passenger and driver find and contact each other during a ride, keep ride history, ratings and earnings, check drivers before they are approved, respond to SOS alerts and complaints, send you ride notices, and prepare ride summaries for the TODA and town.</p>
+      <p>To create your account and keep it secure, match your booking with a nearby driver allowed to pick up in your town, show routes and fares, let passenger and driver find and contact each other during a ride, keep ride history, ratings and earnings, check drivers before they are approved, respond to SOS alerts and complaints, send you ride notices, and prepare ride summaries for the town.</p>
     </Section>
     <Section title="Who can see it">
       <ul>
-        <li><strong>Passengers</strong> see their driver’s name, phone number, plate and body number, franchise town and tricycle color, TODA, rating, and location during the ride.</li>
+        <li><strong>Passengers</strong> see their driver’s name, phone number, plate and body number, franchise town and tricycle color, rating, and location during the ride.</li>
         <li><strong>Drivers</strong> see a passenger’s name, pickup point, destination and note — not the passenger’s phone number.</li>
         <li><strong>Anyone you send a shared trip link to</strong> sees the trip status, pickup and destination, and the driver’s name, plate, tricycle color and position, only while the ride is active and for at most 24 hours.</li>
-        <li><strong>PASAKJA admins</strong> see account and ride records, license photos (every view is recorded), and SOS alerts, so they can approve drivers, handle complaints and respond to emergencies.</li>
+        <li><strong>PASAKJA admins</strong> see account and ride records, drivers' ID photos (every view is recorded), and SOS alerts, so they can approve drivers, handle complaints and respond to emergencies.</li>
       </ul>
       <p>We do not sell or rent your information, and PASAKJA has no advertising.</p>
     </Section>
@@ -54,10 +54,10 @@ function PrivacyNotice() {
       </ul>
     </Section>
     <Section title="How long we keep it">
-      <p>We keep your information while your account exists. When you delete your account in Profile, your name, phone number, email, profile photo and license photo are erased and you are signed out everywhere. Ride records stay without your name, because the other person in the ride and the TODA still need them for safety and records.</p>
+      <p>We keep your information while your account exists. When you delete your account in Profile, your name, phone number, email, profile photo and ID photo are erased and you are signed out everywhere. Ride records stay without your name, because the other person in the ride and the town still need them for safety and records.</p>
     </Section>
     <Section title="How we protect it">
-      <p>Connections use HTTPS, passwords are stored only in scrambled form, repeated wrong passwords are blocked for a while, only admins can open license photos, and admin actions are logged. No system is perfectly secure, so please keep your password private and tell us if you notice anything wrong.</p>
+      <p>Connections use HTTPS, passwords are stored only in scrambled form, repeated wrong passwords are blocked for a while, only admins can open ID photos, and admin actions are logged. No system is perfectly secure, so please keep your password private and tell us if you notice anything wrong.</p>
     </Section>
     <Section title="Your rights">
       <p>Under the Data Privacy Act of 2012 you may ask what information we hold about you, see your details and ride history in the app, correct them with Edit in Profile, delete your account in Profile, and withdraw your consent by deleting your account. You may also file a complaint with the National Privacy Commission.</p>
@@ -90,14 +90,14 @@ function TermsOfUse() {
     </Section>
     <Section title="For drivers">
       <ul>
-        <li>You must have a valid driver’s license and a tricycle franchised by one of the five towns, in that town’s color, and be approved by a PASAKJA admin. TODA membership is welcome but not required by PASAKJA.</li>
+        <li>You must have a valid driver’s license, a valid government ID, and a tricycle franchised by one of the five towns, in that town’s color, and be approved by a PASAKJA admin. You don’t need to belong to any drivers’ organization.</li>
         <li>You get ride requests picked up in your franchise town. After you drop a passenger in another town, you may for a short time (set by the admins, 45 minutes at first) take a passenger there who is going all the way to your franchise town, so you don’t return empty. That town’s own drivers are offered the ride first.</li>
-        <li>Follow traffic laws, your town’s franchise rules and your TODA’s rules, and charge only the fare shown in the app.</li>
+        <li>Follow traffic laws and your town’s franchise rules, and charge only the fare shown in the app.</li>
         <li>Go online only when you can take rides, and keep your location on while online.</li>
       </ul>
     </Section>
     <Section title="Fares">
-      <p>Fares for each town are set by PASAKJA admins following the rates of the TODA and the town, and the fare is shown before you book. Map routes and arrival times are estimates.</p>
+      <p>Fares follow each town’s approved tricycle fares, entered by PASAKJA admins, and the fare is shown before you book. Map routes and arrival times are estimates.</p>
     </Section>
     <Section title="Safety and SOS">
       <p>When a driver accepts, the app shows their plate, body number and tricycle color: check them before you get in. The SOS button alerts PASAKJA admins. It does not replace calling 911 or your town’s hotlines: if you are in danger, call them first. We cannot promise that an admin will see an alert right away.</p>

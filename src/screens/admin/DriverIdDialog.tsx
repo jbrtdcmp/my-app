@@ -4,10 +4,11 @@ import { TricycleColorDot, tricycleColorName } from '../../components/TricycleCo
 import { AppSelect, ErrorState, Skeleton, StatusBadge } from '../../components/ui';
 import { getDriverIdPhoto, type AdminDriver } from '../../services/api';
 import { formatWhen } from '../../services/time';
+import { validIdLabel } from '../../services/validIds';
 
 const TOWNS = ['Carrascal', 'Cantilan', 'Madrid', 'Carmen', 'Lanuza'];
 
-// Shows a driver's license photo beside the details they signed up with, so the admin
+// Shows a driver's valid ID photo beside the details they signed up with, so the admin
 // can compare them before approving, and check the tricycle's franchise town.
 export default function DriverIdDialog({ driver, busy, onClose, onDecision, onTownChange, townColors }: {
   driver: AdminDriver;
@@ -28,7 +29,7 @@ export default function DriverIdDialog({ driver, busy, onClose, onDecision, onTo
     if (!driver.has_id_photo) return;
     getDriverIdPhoto(driver.id)
       .then(result => { if (active) setPhoto(result); })
-      .catch(loadError => { if (active) setError(loadError instanceof Error ? loadError.message : 'Could not load the license photo.'); });
+      .catch(loadError => { if (active) setError(loadError instanceof Error ? loadError.message : 'Could not load the ID photo.'); });
     return () => { active = false; };
   }, [driver.id, driver.has_id_photo]);
 
@@ -53,7 +54,7 @@ export default function DriverIdDialog({ driver, busy, onClose, onDecision, onTo
     ['License no.', driver.license_number],
     ['Plate', driver.plate_number],
     ['Body no.', driver.body_number],
-    ['TODA', driver.toda_name],
+    ['Valid ID', validIdLabel(driver.id_type) ?? (driver.has_id_photo ? 'Type not given' : null)],
     ['Vehicle', driver.vehicle_type ? driver.vehicle_type.charAt(0).toUpperCase() + driver.vehicle_type.slice(1) : null],
   ];
   const savedColor = driver.franchise_town ? townColors[driver.franchise_town] ?? null : null;
@@ -69,12 +70,12 @@ export default function DriverIdDialog({ driver, busy, onClose, onDecision, onTo
           <button type="button" onClick={onClose} className="btn-icon" aria-label="Close"><IconX size={18}/></button>
         </div>
 
-        {!driver.has_id_photo && <p className="notice notice--info">This driver hasn’t uploaded a license photo yet. They can add one in Profile.</p>}
+        {!driver.has_id_photo && <p className="notice notice--info">This driver hasn’t uploaded a valid ID yet. They can add one in Profile.</p>}
         {error && <ErrorState message={error}/>}
         {driver.has_id_photo && !photo && !error && <Skeleton className="driver-id-dialog__loading"/>}
         {photo && (
           <figure className="driver-id-dialog__photo">
-            <img src={photo.photo} alt={`Driver’s license of ${driver.full_name}`}/>
+            <img src={photo.photo} alt={`Valid ID of ${driver.full_name}`}/>
             {photo.uploaded_at && <figcaption>Uploaded {formatWhen(photo.uploaded_at)}</figcaption>}
           </figure>
         )}
@@ -104,7 +105,7 @@ export default function DriverIdDialog({ driver, busy, onClose, onDecision, onTo
           )}
           {townMessage && <p className="driver-town-field__hint" role="status">{townMessage}</p>}
         </div>
-        <p className="mb-4 text-xs text-ink-soft">Check that the name and license number on the photo match these details, and that the plate and color fit the franchise town.</p>
+        <p className="mb-4 text-xs text-ink-soft">Check that the photo and name on the ID match this driver, and that the plate and color fit the franchise town.</p>
 
         <div className="flex gap-2">
           {driver.verification_status !== 'rejected' && <button type="button" disabled={busy} onClick={() => onDecision('rejected')} className="btn-secondary flex-1 text-danger">Reject</button>}

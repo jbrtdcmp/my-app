@@ -121,7 +121,7 @@ export function IconWallet({ size = 20, className = '' }: IconProps) {
   return <Icon size={size} className={className}><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></Icon>;
 }
 
-// Verified badge used for TODA-approved drivers.
+// Verified badge used for approved drivers.
 export function IconTODA({ size = 20, className = '' }: IconProps) {
   return <Icon size={size} className={className}><path d="M3.9 8.6a4 4 0 0 1 4.7-4.7 4 4 0 0 1 6.8 0 4 4 0 0 1 4.7 4.7 4 4 0 0 1 0 6.8 4 4 0 0 1-4.7 4.7 4 4 0 0 1-6.8 0 4 4 0 0 1-4.7-4.7 4 4 0 0 1 0-6.8Z"/><path d="m9 12 2 2 4-4"/></Icon>;
 }

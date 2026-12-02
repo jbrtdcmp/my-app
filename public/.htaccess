@@ -3,6 +3,13 @@
 Options -Indexes
 RewriteEngine On
 
+# Send http:// visitors to https://: location, notifications and installing the app need HTTPS.
+# Not applied on this computer (localhost). Turn on the host's free SSL before uploading.
+RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:[0-9]+)?$ [NC]
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
 # Keep PHP API routes under api/.htaccess; let the client router handle app URLs.
 RewriteRule ^api(?:/|$) - [L]
 RewriteCond %{REQUEST_FILENAME} -f [OR]

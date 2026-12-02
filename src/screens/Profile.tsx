@@ -9,6 +9,7 @@ import { AVATAR_SIZE, ID_PHOTO_SIZE, resizeImageFile } from '../services/images'
 import { disablePush, enablePush, pushStatus, PushUnavailableError, type PushStatus } from '../services/push';
 import { formatWhen } from '../services/time';
 import { tricycleColorName } from '../components/TricycleColor';
+import { VALID_ID_TYPES, validIdLabel } from '../services/validIds';
 import type { AppRole } from '../navigation/roleRoutes';
 
 interface ProfileProps {
@@ -146,7 +147,7 @@ function PersonalInfoCard({ role, user, onUserChange }: { role: AppRole; user: A
       setCurrentPassword('');
       setDone([
         phoneChanged ? `Profile saved. Sign in with ${updated.phone} from now on.` : 'Profile saved.',
-        reviewRequired ? 'Because your name changed, an admin will check it against your license before you can go online again.' : '',
+        reviewRequired ? 'Because your name changed, an admin will check it against your valid ID before you can go online again.' : '',
       ].filter(Boolean).join(' '));
     } catch (saveError) {
       const details = saveError instanceof ApiError ? saveError.details : {};
@@ -331,7 +332,7 @@ function DeleteAccountDialog({ role, onCancel, onDeleted }: { role: AppRole; onC
       <section className="dialog-card dialog-sheet w-full" role="dialog" aria-modal="true" aria-labelledby="delete-account-title">
         <h3 id="delete-account-title">Delete your account?</h3>
         <p className="mb-4 text-sm text-ink-soft">
-          This erases your name, phone number, email and photos{role === 'driver' ? ', and your license photo,' : ''} and signs you out on every device. Your past rides stay in the records without your name. This can’t be undone.
+          This erases your name, phone number, email and photos{role === 'driver' ? ', and your ID photo,' : ''} and signs you out on every device. Your past rides stay in the records without your name. This can’t be undone.
         </p>
         <FormField id="delete-password" label="Your password">
           <AppInput id="delete-password" type="password" autoComplete="current-password" value={password} disabled={busy} autoFocus onChange={event => { setPassword(event.target.value); setError(''); }}/>
@@ -496,22 +497,25 @@ function PassengerProfile({ user, onLogout, onUserChange, onAccountDeleted }: Om
   );
 }
 
-// Drivers who aren't approved yet can add or replace the photo of their license or ID.
+// Drivers who aren't approved yet can add or replace the photo of their valid ID.
 function DriverIdUpload({ profile, onUploaded }: { profile: DriverProfileData; onUploaded: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
+  const [idType, setIdType] = useState(profile.id_type ?? '');
   if (profile.verification_status === 'verified') return null;
 
   const upload = async (file?: File) => {
     if (!file) return;
     setError('');
     setDone('');
-    if (!file.type.startsWith('image/')) { setError('Choose an image file.'); return; }
+    const clear = () => { if (input.current) input.current.value = ''; };
+    if (!file.type.startsWith('image/')) { setError('Choose an image file.'); clear(); return; }
+    if (!idType) { setError('Choose which valid ID you are uploading first.'); clear(); return; }
     setBusy(true);
     try {
-      await uploadDriverIdPhoto(await resizeImageFile(file, ID_PHOTO_SIZE));
+      await uploadDriverIdPhoto(await resizeImageFile(file, ID_PHOTO_SIZE), idType);
       setDone('Uploaded. An admin will review it and you’ll get a notice in Alerts.');
       onUploaded();
     } catch (uploadError) {
@@ -523,17 +527,24 @@ function DriverIdUpload({ profile, onUploaded }: { profile: DriverProfileData; o
   };
 
   const message = profile.verification_status === 'rejected'
-    ? 'Your application wasn’t approved. Upload a clearer photo of your license or ID to be reviewed again.'
+    ? 'Your application wasn’t approved. Upload a clearer photo of a valid ID to be reviewed again.'
     : profile.has_id_photo
-      ? 'Your license photo is waiting for an admin to review it.'
-      : 'Upload a photo of your driver’s license or ID so an admin can approve you.';
+      ? 'Your ID photo is waiting for an admin to review it.'
+      : 'Upload a photo of a valid government ID so an admin can approve you.';
 
   return (
-    <section className={`driver-id-card${profile.verification_status === 'rejected' ? ' driver-id-card--rejected' : ''}`} aria-label="License or ID photo">
+    <section className={`driver-id-card${profile.verification_status === 'rejected' ? ' driver-id-card--rejected' : ''}`} aria-label="Valid ID photo">
       <p>{message}</p>
+      <label className="driver-id-card__type">
+        <span className="field-label">Valid ID</span>
+        <AppSelect value={idType} onChange={event => { setIdType(event.target.value); setError(''); }} disabled={busy} aria-label="Which valid ID">
+          <option value="">Select the ID you will upload</option>
+          {VALID_ID_TYPES.map(type => <option key={type.value} value={type.value}>{type.label}</option>)}
+        </AppSelect>
+      </label>
       <input ref={input} type="file" accept="image/*" className="auth-file-input" onChange={event => void upload(event.target.files?.[0])}/>
       <button type="button" disabled={busy} onClick={() => input.current?.click()} className="btn-secondary btn-small">
-        <IconCamera size={16}/>{busy ? 'Uploading…' : profile.has_id_photo ? 'Replace photo' : 'Upload license photo'}
+        <IconCamera size={16}/>{busy ? 'Uploading…' : profile.has_id_photo ? 'Replace photo' : 'Upload ID photo'}
       </button>
       {error && <p className="profile-layout__error" role="alert">{error}</p>}
       {done && <p role="status" className="notice notice--success">{done}</p>}
@@ -580,10 +591,9 @@ function DriverProfile({ user, onLogout, onUserChange, onAccountDeleted }: Omit<
             : 'Not set — ask the admin') : '' },
           { label: 'Plate number', value: profile?.plate_number ?? '' },
           { label: 'Body number', value: profile?.body_number ?? '' },
-          { label: 'TODA', value: profile ? (profile.toda_name || 'None') : '' },
           { label: 'Vehicle type', value: profile?.vehicle_type ? profile.vehicle_type.charAt(0).toUpperCase() + profile.vehicle_type.slice(1) : '' },
           { label: 'License number', value: profile?.license_number ?? '' },
-          { label: 'License photo', value: profile ? (profile.has_id_photo ? `Uploaded${profile.id_photo_uploaded_at ? ` ${formatWhen(profile.id_photo_uploaded_at)}` : ''}` : 'Not uploaded') : '' },
+          { label: 'Valid ID', value: profile ? (profile.has_id_photo ? `${validIdLabel(profile.id_type) ?? 'ID'} · uploaded${profile.id_photo_uploaded_at ? ` ${formatWhen(profile.id_photo_uploaded_at)}` : ''}` : 'Not uploaded') : '' },
           { label: 'Approval status', value: profile?.verification_status ?? '' },
         ] },
         { title: 'Earnings', rows: profile ? [

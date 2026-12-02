@@ -1,6 +1,12 @@
 Options -Indexes
 RewriteEngine On
 
+# Never serve local secrets or the deploy package from this computer.
+RewriteRule ^deploy(?:/|$) - [F,L]
+<FilesMatch "^\.env">
+  Require all denied
+</FilesMatch>
+
 # Keep PHP API routes under api/.htaccess; let the client router handle app URLs.
 RewriteRule ^api(?:/|$) - [L]
 RewriteCond %{REQUEST_FILENAME} -f [OR]
