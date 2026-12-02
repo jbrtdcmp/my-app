@@ -1,55 +1,76 @@
 import { useId } from 'react';
+import {
+  BAR, BAR_WIDTH, BODY, COWL, DASHES, DASH_WIDTH, HALO_RADIUS, LOGO_COLORS, MUDGUARD, ROAD, ROAD_WIDTH,
+  SMALL_BAR_WIDTH, SMALL_ROAD_WIDTH, SMALL_STOP_RADIUS, STOPS, STOP_RADIUS, TILE_RADIUS, TRANSFORM, WAVES, WHEEL,
+} from './logoGeometry';
 
-// PASAKJA logo: the letter P drawn as a tricycle. The bowl of the P is the
-// covered cab with its windshield and window, the foot of the P is a wheel,
-// a second wheel sits under the cab, and the wave below is the coastal road
-// that links the five towns.
+// PASAKJA logo: the front of a tricycle seen from the driver's seat. Inside the windshield a zigzag
+// road links five stops, one for each town (Carrascal, Cantilan, Madrid, Carmen, Lanuza); below it
+// are the handlebar, the headlight cowl and the front wheel. The shapes come from
+// scripts/brand/build-logo.mjs; run it after changing scripts/brand/logo-geometry.mjs.
 //
-// "color" is the orange app tile with a white tricycle-P. "inverse" is a white
-// tile with an orange tricycle-P, for orange backgrounds.
+// "color" is the orange app tile with a white tricycle and dark stops. "inverse" is a white tile
+// with an orange tricycle, for orange backgrounds.
+// Below 64 px the dashes and rings would be thinner than a pixel, so small marks use a thicker road
+// and handlebar, bigger stops and a plain gradient.
 
-const COLORS = {
-  color: { ink: '#FFFFFF', accent: '#C9581E', road: '#FFFFFF', roadOpacity: 0.6 },
-  inverse: { ink: '#BF531A', accent: '#FFFFFF', road: '#BF531A', roadOpacity: 0.45 },
-} as const;
+const VARIANTS = { color: LOGO_COLORS.main, inverse: LOGO_COLORS.inverse } as const;
 
 export function LogoMark({ width = 40, variant = 'color', className = '', title }: {
   width?: number;
-  variant?: keyof typeof COLORS;
+  variant?: keyof typeof VARIANTS;
   className?: string;
   title?: string;
 }) {
-  // A unique gradient id per instance, so a hidden copy (for example the
-  // desktop sidebar on a phone) never breaks the visible one.
-  const gradientId = `pasakja-tile-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const colors = COLORS[variant];
+  const c = VARIANTS[variant];
+  const full = width >= 64;
+  const id = `pk${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
-    <svg width={width} height={width} viewBox="0 0 64 64" className={className} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true} focusable="false">
-      {variant === 'color' && (
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#F0924A"/>
-            <stop offset="1" stopColor="#B84E17"/>
-          </linearGradient>
-        </defs>
+    <svg width={width} height={width} viewBox="0 0 1024 1024" className={className} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true} focusable="false">
+      <defs>
+        <linearGradient id={`${id}-tile`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor={c.tileFrom}/>
+          <stop offset=".5" stopColor={c.tileMid}/>
+          <stop offset="1" stopColor={c.tileTo}/>
+        </linearGradient>
+        <clipPath id={`${id}-clip`}><rect width="1024" height="1024" rx={TILE_RADIUS}/></clipPath>
+      </defs>
+      <rect width="1024" height="1024" rx={TILE_RADIUS} fill={`url(#${id}-tile)`}/>
+      {full && c.waveOpacity > 0 && (
+        <g clipPath={`url(#${id}-clip)`} fillOpacity={c.waveOpacity}>
+          {WAVES.map(wave => <path key={wave.d} d={wave.d} fill={wave.light ? c.waveLight : c.waveDark}/>)}
+        </g>
       )}
-      <rect width="64" height="64" rx="18" fill={variant === 'color' ? `url(#${gradientId})` : '#FFFFFF'}/>
-      <path fill={colors.ink} d="M17 19a5 5 0 0 1 5-5h15.6a5 5 0 0 1 4.6 3l4.7 10.9A3.6 3.6 0 0 1 43.6 33H26v8h-9Z"/>
-      <path fill={colors.accent} d="M26 21h9.4a1.6 1.6 0 0 1 1.5 1l2.3 5.4A1.2 1.2 0 0 1 38.1 29H26Z"/>
-      <circle cx="21.5" cy="44" r="6.5" fill={colors.ink}/>
-      <circle cx="21.5" cy="44" r="2.6" fill={colors.accent}/>
-      <circle cx="41" cy="40" r="5.4" fill={colors.ink}/>
-      <circle cx="41" cy="40" r="2.1" fill={colors.accent}/>
-      <path d="M8 55c6-3 11-3 16 0s10 3 16 0 10-3 16 0" stroke={colors.road} strokeOpacity={colors.roadOpacity} strokeWidth="2.8" strokeLinecap="round" fill="none"/>
+      <g transform={TRANSFORM}>
+        <path d={BODY} fill={c.shape} fillRule="evenodd"/>
+        <path d={ROAD} fill="none" stroke={c.shape} strokeWidth={full ? ROAD_WIDTH : SMALL_ROAD_WIDTH} strokeLinecap="round" strokeLinejoin="round"/>
+        {full && (
+          <>
+            <g fill={c.shape}>
+              {STOPS.map(stop => <circle key={stop.name} cx={stop.x} cy={stop.y} r={HALO_RADIUS}/>)}
+            </g>
+            <g fill="none" stroke={c.dash} strokeWidth={DASH_WIDTH} strokeLinecap="round">
+              {DASHES.map(d => <path key={d} d={d}/>)}
+            </g>
+          </>
+        )}
+        <g fill={c.stop}>
+          {STOPS.map(stop => <circle key={stop.name} cx={stop.x} cy={stop.y} r={full ? STOP_RADIUS : SMALL_STOP_RADIUS}/>)}
+        </g>
+        <path d={BAR} stroke={c.shape} strokeWidth={full ? BAR_WIDTH : SMALL_BAR_WIDTH} strokeLinecap="round"/>
+        <ellipse cx={COWL.cx} cy={COWL.cy} rx={COWL.rx} ry={COWL.ry} fill={c.shape}/>
+        <path d={MUDGUARD} fill={c.guard}/>
+        <rect x={WHEEL.x} y={WHEEL.y} width={WHEEL.width} height={WHEEL.height} rx={WHEEL.rx} fill={c.shape}/>
+      </g>
     </svg>
   );
 }
 
-// Mark plus the PASAKJA wordmark. "light" is for orange or dark backgrounds.
+// Mark plus the "pasakja." wordmark. "light" is for orange or dark backgrounds.
 export function Logo({ width = 40, tone = 'dark', variant = 'color', tagline, className = '' }: {
   width?: number;
   tone?: 'dark' | 'light';
-  variant?: keyof typeof COLORS;
+  variant?: keyof typeof VARIANTS;
   tagline?: string;
   className?: string;
 }) {
@@ -57,7 +78,7 @@ export function Logo({ width = 40, tone = 'dark', variant = 'color', tagline, cl
     <span className={`brand-lockup${tone === 'light' ? ' brand-lockup--light' : ''} ${className}`}>
       <LogoMark width={width} variant={variant}/>
       <span className="brand-lockup__text">
-        <span className="brand-lockup__name">PASAKJA</span>
+        <span className="brand-lockup__name">pasakja<span className="brand-lockup__dot" aria-hidden="true">.</span></span>
         {tagline && <span className="brand-lockup__tagline">{tagline}</span>}
       </span>
     </span>

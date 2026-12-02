@@ -102,6 +102,97 @@ function generateTemporaryPassword(int $length = 10): string
 
 const VEHICLE_TYPES = ['tricycle'];
 
+/** The screen a phone notification opens: ride updates go to the ride, other notices to Alerts. */
+function pushTargetPath(string $role, string $kind): string
+{
+    if ($kind === 'ride_request') return '/driver/requests';
+    if (str_starts_with($kind, 'ride_')) {
+        return match ($role) { 'driver' => '/driver/requests', 'admin' => '/admin/overview', default => '/passenger/home' };
+    }
+    return in_array($role, ['passenger', 'driver', 'admin'], true) ? "/{$role}/alerts" : '/';
+}
+
+/** ₱25, ₱30.50 — the way fares are written in notices. */
+function pesoAmount(float $amount): string
+{
+    return '₱' . rtrim(rtrim(number_format($amount, 2, '.', ','), '0'), '.');
+}
+
+// Version of the Terms of Use and Privacy Notice (src/screens/Legal.tsx TERMS_VERSION).
+const TERMS_VERSION = '2026-11-26';
+
+// Government IDs a driver may upload (src/services/validIds.ts has the same list). Drivers
+// belong to different organizations, so PASAKJA asks for a valid ID, not a TODA.
+const VALID_ID_TYPES = [
+    'national_id' => 'National ID (PhilSys)',
+    'drivers_license' => 'Driver’s license (LTO)',
+    'umid' => 'UMID',
+    'sss' => 'SSS ID',
+    'philhealth' => 'PhilHealth ID',
+    'passport' => 'Passport',
+    'postal' => 'Postal ID',
+    'voters' => 'Voter’s ID',
+    'prc' => 'PRC ID',
+    'tin' => 'TIN ID',
+];
+
+/** The stored key of a valid ID type, or null when it isn't one of VALID_ID_TYPES. */
+function validIdType(mixed $value): ?string
+{
+    if (!is_string($value)) return null;
+    $key = strtolower(trim($value));
+    return array_key_exists($key, VALID_ID_TYPES) ? $key : null;
+}
+
+// ---- Town franchise rules (docs/TOWN_RULES.md). Colors a town may paint its tricycles,
+// as the admin picks them (src/screens/admin/TownSettings.tsx has the same list).
+const TRICYCLE_COLORS = ['yellow', 'orange', 'red', 'maroon', 'pink', 'violet', 'blue', 'green', 'white', 'silver', 'black'];
+// The way-back window: 0 turns way-back trips off; at most 4 hours.
+const RETURN_WINDOW_MAX_MINUTES = 240;
+
+/**
+ * Checks the admin's town settings: a tricycle color per town (null = not set yet) and the
+ * way-back window in minutes. Either part may be left out. Returns [clean values, field errors].
+ *
+ * @return array{0: array{colors: array<string, ?string>, return_window_minutes: ?int}, 1: array<string, string>}
+ */
+function validateTownSettingsInput(array $input): array
+{
+    $errors = [];
+    $colors = [];
+    $given = $input['colors'] ?? [];
+    if (!is_array($given)) {
+        $errors['colors'] = 'Send the colors town by town.';
+        $given = [];
+    }
+    foreach ($given as $town => $color) {
+        $name = canonicalTown((string)$town);
+        if ($name === null) {
+            $errors['colors'] = 'Choose one of the five towns.';
+            continue;
+        }
+        if ($color === null || $color === '') {
+            $colors[$name] = null;
+            continue;
+        }
+        $color = is_string($color) ? strtolower(trim($color)) : '';
+        if (!in_array($color, TRICYCLE_COLORS, true)) {
+            $errors["color_{$name}"] = 'Choose a color from the list.';
+            continue;
+        }
+        $colors[$name] = $color;
+    }
+    $window = null;
+    if (array_key_exists('return_window_minutes', $input)) {
+        $value = $input['return_window_minutes'];
+        $valid = (is_int($value) || (is_string($value) && preg_match('/^\d{1,4}$/', trim($value))))
+            && (int)$value >= 0 && (int)$value <= RETURN_WINDOW_MAX_MINUTES;
+        if ($valid) $window = (int)$value;
+        else $errors['return_window_minutes'] = 'Use 0 to ' . RETURN_WINDOW_MAX_MINUTES . ' minutes (0 turns way-back trips off).';
+    }
+    return [['colors' => $colors, 'return_window_minutes' => $window], $errors];
+}
+
 /**
  * Stores Philippine mobile numbers one way: 09171234567, 9171234567, 639171234567
  * and +639171234567 all become +639171234567. Anything else keeps only digits and +.
@@ -112,6 +203,35 @@ function normalizePhilippinePhone(string $input): string
     if (preg_match('/^\+?63(9\d{9})$/', $digits, $match)) return '+63' . $match[1];
     if (preg_match('/^0?(9\d{9})$/', $digits, $match)) return '+63' . $match[1];
     return $digits;
+}
+
+/**
+ * Sign-in limits. Given the times (Unix seconds) of recent failed attempts, returns 0 when
+ * another attempt is allowed, otherwise how many seconds to wait until one is.
+ * With $limit = 5 and $window = 900, the sixth try inside 15 minutes is refused until the
+ * oldest counted failure is 15 minutes old.
+ */
+function attemptWaitSeconds(array $failureTimes, int $now, int $limit, int $window): int
+{
+    $recent = array_values(array_filter($failureTimes, static fn($time): bool => (int)$time > $now - $window));
+    if (count($recent) < $limit) return 0;
+    sort($recent);
+    return max(1, (int)$recent[count($recent) - $limit] + $window - $now);
+}
+
+/** "1 minute", "12 minutes" — for "Try again in …" messages. */
+function waitText(int $seconds): string
+{
+    $minutes = max(1, (int)ceil($seconds / 60));
+    return $minutes === 1 ? '1 minute' : "{$minutes} minutes";
+}
+
+/** The account an attempt is counted against: a phone number in +63 form, or a lower-case email. */
+function attemptIdentifier(string $identifier): string
+{
+    $identifier = trim($identifier);
+    if (str_contains($identifier, '@')) return mb_substr(strtolower($identifier), 0, 190);
+    return mb_substr(normalizePhilippinePhone($identifier), 0, 190);
 }
 
 /**
@@ -140,10 +260,12 @@ function phoneVariants(string $normalized): array
  */
 function validateAccountDetails(array $input): array
 {
-    $name = trim((string)preg_replace('/\s+/u', ' ', (string)($input['name'] ?? '')));
-    $phone = normalizePhilippinePhone((string)($input['phone'] ?? ''));
-    $email = strtolower(trim((string)($input['email'] ?? '')));
-    $townInput = trim((string)($input['municipality'] ?? ''));
+    // A list or object where text belongs counts as empty, so it fails the checks below.
+    $text = static fn(string $key): string => is_scalar($input[$key] ?? null) ? (string)$input[$key] : '';
+    $name = trim((string)preg_replace('/\s+/u', ' ', $text('name')));
+    $phone = normalizePhilippinePhone($text('phone'));
+    $email = strtolower(trim($text('email')));
+    $townInput = trim($text('municipality'));
     $town = canonicalTown($townInput);
     $errors = [];
     if (mb_strlen($name) < 2 || mb_strlen($name) > 120) $errors['name'] = 'Enter your full name.';
@@ -223,7 +345,7 @@ function placeLabelFromNominatim(array $result): ?string
 function rideNotificationForPassenger(string $status, ?float $fare = null): ?array
 {
     return match ($status) {
-        'accepted' => ['ride_accepted', 'Driver found', 'A TODA driver accepted your ride and is getting ready.'],
+        'accepted' => ['ride_accepted', 'Driver found', 'A verified driver accepted your ride and is getting ready.'],
         'arriving' => ['ride_arriving', 'Driver on the way', 'Your driver is heading to your pickup point.'],
         'in_progress' => ['ride_started', 'Trip started', 'Enjoy your ride. Share your trip if you want someone to follow along.'],
         'completed' => ['ride_completed', 'Trip completed', $fare !== null

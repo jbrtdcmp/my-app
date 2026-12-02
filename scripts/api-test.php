@@ -83,6 +83,15 @@ check('a landline keeps only its digits', normalizePhilippinePhone('(086) 212-34
 check('a mobile number is checked in every stored form', phoneVariants('+639171234567') === ['+639171234567', '09171234567', '639171234567', '9171234567']);
 check('other numbers are checked as they are', phoneVariants('0862123456') === ['0862123456']);
 
+// Sign-in limits
+check('four recent failures still allow a try', attemptWaitSeconds([1000, 1100, 1200, 1300], 1400, 5, 900) === 0);
+check('the sixth try within 15 minutes waits until the oldest failure is 15 minutes old', attemptWaitSeconds([1000, 1100, 1200, 1300, 1400], 1500, 5, 900) === 400);
+check('failures older than 15 minutes no longer count', attemptWaitSeconds([100, 1100, 1200, 1300, 1400], 1500, 5, 900) === 0);
+check('with more failures than the limit, the wait follows the one that keeps it over', attemptWaitSeconds([1000, 1050, 1100, 1200, 1300, 1400], 1500, 5, 900) === 450);
+check('a wait is shown in whole minutes', waitText(61) === '2 minutes' && waitText(30) === '1 minute');
+check('attempts on 0917…, 917… and +63917… count against one account', attemptIdentifier('0917 123 4567') === '+639171234567' && attemptIdentifier('9171234567') === '+639171234567');
+check('attempts by email ignore letter case', attemptIdentifier(' Juan@Email.com ') === 'juan@email.com');
+
 // Suspension reasons
 check('a suspension reason is trimmed and kept', validatedSuspensionReason("  Repeated   complaints \n") === 'Repeated complaints');
 $tooShort = false;
@@ -97,6 +106,8 @@ check('a reason longer than 255 characters is refused', $tooLong);
 check('profile details are cleaned up', !$errors && $account === ['name' => 'Juan Dela Cruz', 'phone' => '+639171234567', 'email' => 'juan@email.com', 'municipality' => 'Madrid'], json_encode($account));
 [$account, $errors] = validateAccountDetails(['name' => 'Ana Santos', 'phone' => '+639181234567', 'email' => '', 'municipality' => '']);
 check('a blank email and home town are saved as empty', !$errors && $account['email'] === null && $account['municipality'] === null);
+[$account, $errors] = validateAccountDetails(['name' => ['Juan'], 'phone' => ['0917'], 'email' => 'juan@email.com']);
+check('a list where text belongs is refused, not saved as "Array"', isset($errors['name'], $errors['phone']) && $account['name'] === '', json_encode($errors));
 [, $errors] = validateAccountDetails(['name' => 'A', 'phone' => '12', 'email' => 'not-an-email', 'municipality' => 'Manila']);
 check('a bad name, phone, email and town are each reported', array_keys($errors) === ['name', 'phone', 'email', 'municipality'], json_encode($errors));
 
@@ -110,6 +121,22 @@ check('an empty result gives no label', placeLabelFromNominatim(['address' => ['
 check('accepting a ride tells the passenger a driver was found', rideNotificationForPassenger('accepted')[1] === 'Driver found');
 check('completing a ride shows the fare without trailing zeros', str_contains(rideNotificationForPassenger('completed', 25.0)[2], '₱25 '));
 check('steps without a notice return nothing', rideNotificationForPassenger('finding') === null);
+
+// Valid ID types for drivers
+check('a known ID type is accepted in any case', validIdType(' PhilHealth ') === 'philhealth' && validIdType('national_id') === 'national_id');
+check('an unknown, empty or non-text ID type is refused', validIdType('toda_id') === null && validIdType('') === null && validIdType(['national_id']) === null && validIdType(null) === null);
+check('every ID type has a label', count(VALID_ID_TYPES) === 10 && !in_array('', VALID_ID_TYPES, true));
+
+// Town settings (tricycle colors and the way-back window)
+[$towns, $townErrors] = validateTownSettingsInput(['colors' => ['madrid' => 'Blue', 'Carmen' => null, 'Lanuza' => ''], 'return_window_minutes' => '30']);
+check('town colors are stored in lower case under the proper town name', $towns['colors'] === ['Madrid' => 'blue', 'Carmen' => null, 'Lanuza' => null] && $townErrors === []);
+check('the way-back window is read as minutes', $towns['return_window_minutes'] === 30);
+check('a color outside the list is refused', isset(validateTownSettingsInput(['colors' => ['Madrid' => 'purple-ish']])[1]['color_Madrid']));
+check('an unknown town is refused', isset(validateTownSettingsInput(['colors' => ['Surigao' => 'blue']])[1]['colors']));
+check('a window above 4 hours is refused', isset(validateTownSettingsInput(['return_window_minutes' => 241])[1]['return_window_minutes']));
+check('a negative or non-number window is refused', isset(validateTownSettingsInput(['return_window_minutes' => -1])[1]['return_window_minutes']) && isset(validateTownSettingsInput(['return_window_minutes' => true])[1]['return_window_minutes']));
+check('a window of 0 (way-back off) is allowed', validateTownSettingsInput(['return_window_minutes' => 0])[0]['return_window_minutes'] === 0);
+check('leaving the window out keeps it unchanged', validateTownSettingsInput(['colors' => []])[0]['return_window_minutes'] === null);
 
 echo "\n$passed passed, $failures failed\n";
 exit($failures === 0 ? 0 : 1);

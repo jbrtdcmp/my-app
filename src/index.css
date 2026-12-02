@@ -418,13 +418,16 @@
   .app-sidebar__sos { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin: 0 var(--space-md) var(--space-sm); padding-inline: var(--space-md); border: 1px solid #F3C9C9; border-radius: var(--radius-control); color: #A93232; background: var(--color-danger-bg); font-size: var(--type-small); font-weight: 700; }
 
   /* Brand mark and avatar initials. */
-  /* PASAKJA logo lockup: the tricycle-P mark beside the wordmark (src/components/Logo.tsx). */
+  /* PASAKJA logo lockup: the tricycle-front mark beside the wordmark (src/components/Logo.tsx). */
   .brand-lockup { display: inline-flex; min-width: 0; align-items: center; gap: var(--space-md); }
   .brand-lockup > svg { flex: none; filter: drop-shadow(0 4px 10px rgba(191, 83, 26, 0.25)); }
   .brand-lockup__text { display: flex; min-width: 0; flex-direction: column; }
-  .brand-lockup__name { color: var(--color-ink); font-size: var(--type-title); line-height: var(--line-title); font-weight: 800; letter-spacing: .04em; }
+  /* Wordmark: lowercase "pasakja." in the app font, with an orange period. */
+  .brand-lockup__name { color: var(--color-ink); font-size: calc(var(--type-title) * 1.15); line-height: var(--line-title); font-weight: 700; letter-spacing: -.02em; }
+  .brand-lockup__dot { color: #EE6614; }
   .brand-lockup__tagline { overflow: hidden; color: var(--color-ink-soft); font-size: var(--type-small); line-height: var(--line-small); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
   .brand-lockup--light .brand-lockup__name { color: #fff; }
+  .brand-lockup--light .brand-lockup__dot { color: #FFD7B0; }
   .brand-lockup--light .brand-lockup__tagline { color: rgba(255, 255, 255, 0.9); }
   .brand-lockup--light > svg { filter: drop-shadow(0 8px 20px rgba(120, 50, 10, 0.3)); }
   .brand-lockup--large .brand-lockup__name { font-size: var(--type-display); line-height: var(--line-display); }
@@ -613,6 +616,14 @@
   .auth-photo-button, .auth-photo-remove { position: relative; width: auto; height: var(--control-default); min-height: var(--control-default); display: inline-flex; align-items: center; gap: var(--space-xs); padding: 0 var(--space-lg); border: 1.5px solid var(--color-orange-light); border-radius: var(--radius-pill); color: var(--color-orange-dark); background: var(--color-orange-soft); font-size: var(--type-body); font-weight: 700; cursor: pointer; }
   .auth-photo-remove { margin-left: var(--space-xs); padding-inline: var(--space-md); border-color: transparent; color: var(--color-danger); background: transparent; }
   .auth-review-note { margin: 0; color: var(--color-ink-soft); font-size: var(--type-small); line-height: var(--line-small); }
+  .auth-franchise-color { display: flex; align-items: center; gap: var(--space-sm); margin: var(--space-xs) 0 0; color: var(--color-ink); font-size: var(--type-small); line-height: var(--line-small); font-weight: 600; }
+
+  /* Tricycle color by franchise town (components/TricycleColor.tsx) */
+  .tricycle-dot { display: inline-block; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.22); }
+  .tricycle-dot--unset { box-shadow: none; border: 1.5px dashed var(--color-ink-faint); }
+  .tricycle-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 2px 12px 2px 8px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); color: var(--color-ink); background: var(--color-surface); font-size: var(--type-caption); line-height: var(--line-caption); font-weight: 700; white-space: nowrap; }
+  .meta-pill--way-back { color: #1F5F8B; background: #E8F1F8; }
+  .fare-sample-pill { color: var(--color-warning); background: var(--color-warning-bg); }
   .auth-notice, .auth-error-alert { display: flex; align-items: flex-start; gap: var(--space-sm); margin: var(--space-lg) 0 0; font-size: var(--type-small); line-height: var(--line-small); }
   .auth-notice { padding: var(--space-md); border-radius: var(--radius-control); color: var(--color-orange-dark); background: var(--color-orange-soft); }
   .auth-error-alert { padding: var(--space-md); border: 1px solid #F3C9C9; border-radius: var(--radius-control); color: #A93232; background: var(--color-danger-bg); }
@@ -620,6 +631,15 @@
   .auth-terms { margin: var(--space-xl) 0 0; color: var(--color-ink-soft); font-size: var(--type-small); line-height: var(--line-small); text-align: center; }
   .auth-screen .auth-submit-button { width: 100%; max-width: none; margin-top: var(--space-xl); }
   .auth-terms + .auth-submit-button { margin-top: var(--space-md); }
+  .auth-consent { margin: var(--space-xl) 0 var(--space-md); }
+  .auth-consent__label { display: flex; align-items: flex-start; gap: var(--space-sm); color: var(--color-ink); font-size: var(--type-small); line-height: var(--line-small); cursor: pointer; }
+  .auth-consent__label input { flex: none; width: 20px; height: 20px; margin-top: 1px; accent-color: var(--color-orange-action); }
+  .profile-notify__message { margin: var(--space-sm) var(--space-xs) 0; font-size: var(--type-small); line-height: var(--line-small); }
+  .profile-notify__message--error { color: #A93232; }
+  .profile-notify__message--info { color: var(--color-ink-soft); }
+  .profile-delete__confirm { display: flex; align-items: flex-start; gap: var(--space-sm); margin-top: var(--space-md); color: var(--color-ink); font-size: var(--type-small); line-height: var(--line-small); cursor: pointer; }
+  .profile-delete__confirm input { flex: none; width: 18px; height: 18px; margin-top: 1px; accent-color: var(--color-danger); }
+  .auth-legal-links { margin: var(--space-md) 0 0; color: var(--color-ink-soft); font-size: var(--type-small); text-align: center; }
   .auth-footer { margin: var(--space-xl) 0 0; color: var(--color-ink-soft); font-size: var(--type-body); line-height: var(--line-body); text-align: center; }
   .auth-footer-link { position: relative; width: auto; height: auto; min-height: 0; padding: 0; border: 0; color: var(--color-orange-dark); background: transparent; font: inherit; font-weight: 800; cursor: pointer; }
   .auth-footer-link::after { content: ''; position: absolute; inset: -12px -4px; }
@@ -673,6 +693,7 @@
   .fare-card__row strong { flex: none; color: var(--color-ink); font-weight: 700; white-space: nowrap; }
   .fare-card__total { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-md); margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px dashed var(--color-border-strong); color: var(--color-ink); font-weight: 800; }
   .fare-card__total strong { color: var(--color-ink); font-size: var(--type-display); line-height: var(--line-display); font-weight: 800; letter-spacing: -0.02em; }
+  .fare-card__sample { margin: var(--space-sm) 0 0; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-control); color: var(--color-warning); background: var(--color-warning-bg); font-size: var(--type-small); line-height: var(--line-small); font-weight: 600; }
   .active-ride-card { padding: var(--space-lg); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-float); }
   .booking-hint { margin: 0; color: var(--color-ink-soft); font-size: var(--type-small); line-height: var(--line-small); text-align: center; }
 
@@ -762,6 +783,14 @@
   .fare-pair__edit { display: flex; align-items: flex-end; gap: var(--space-sm); }
   .fare-pair__edit .fare-field { width: 120px; }
   .fare-pair__edit .fare-field__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+  .town-color-name { display: flex; align-items: center; gap: var(--space-sm); }
+  .town-color-select { width: 140px; }
+  .town-colors-foot { padding: var(--space-md) var(--space-lg); border-top: 1px solid var(--color-border); }
+  .town-window-field { max-width: 180px; }
+  .driver-town-field { display: flex; flex-direction: column; gap: var(--space-xs); margin: 0 0 var(--space-md); }
+  .driver-town-field__row { display: flex; align-items: center; gap: var(--space-sm); }
+  .driver-town-field__row select { flex: 1; min-width: 0; }
+  .driver-town-field__hint { display: flex; align-items: center; gap: var(--space-sm); margin: 0; color: var(--color-ink-soft); font-size: var(--type-small); line-height: var(--line-small); }
   .fare-status { margin: 0; font-size: var(--type-small); line-height: var(--line-small); font-weight: 600; }
   .fare-status--saved { color: var(--color-success); }
   .fare-status--error { color: var(--color-danger); }
@@ -775,7 +804,8 @@
   .auth-forgot-sent { display: flex; align-items: flex-start; gap: var(--space-sm); margin: 0 0 var(--space-md); padding: var(--space-md); border-radius: var(--radius-control); color: var(--color-success); background: var(--color-success-bg); font-size: var(--type-body); line-height: var(--line-body); }
   .auth-forgot-sent svg { flex: none; margin-top: 2px; }
 
-  /* Driver license / ID: the admin's review dialog and the driver's upload card */
+  /* Driver valid ID: the admin's review dialog and the driver's upload card */
+  .driver-id-card__type { display: flex; flex-direction: column; gap: var(--space-xs); }
   .driver-id-dialog { max-width: 560px; max-height: calc(100dvh - var(--space-2xl)); overflow-y: auto; }
   .driver-id-dialog__loading { height: 220px; margin-bottom: var(--space-md); border-radius: var(--radius-control); }
   .driver-id-dialog__photo { margin: 0 0 var(--space-md); }
@@ -816,6 +846,54 @@
 
   /* Public trip page. */
   .public-trip-map { height: clamp(var(--public-map-min-height), 55vh, 560px); }
+
+  /* Privacy Notice and Terms of Use (/privacy, /terms). */
+  .legal-page { min-height: 100dvh; padding: var(--space-lg); background: var(--color-warm); }
+  .legal-page__card { width: 100%; max-width: 760px; margin: 0 auto; overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-2xl); background: var(--color-surface); }
+  .legal-page__header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md); padding: var(--space-xl) var(--space-xl) var(--space-lg); border-bottom: 1px solid var(--color-border); }
+  .legal-page__header h1 { margin: var(--space-xs) 0 0; color: var(--color-ink); font-size: var(--type-display); line-height: var(--line-display); font-weight: 800; }
+  .legal-page__date { margin: var(--space-xs) 0 0; color: var(--color-ink-soft); font-size: var(--type-small); }
+  .legal-page__section { padding: var(--space-lg) var(--space-xl) 0; }
+  .legal-page__section h2 { margin: 0 0 var(--space-sm); color: var(--color-ink); font-size: var(--type-subtitle); line-height: var(--line-subtitle); font-weight: 800; }
+  .legal-page__section p, .legal-page__section li { color: var(--color-ink); font-size: var(--type-body); line-height: var(--line-body); }
+  .legal-page__section p { margin: 0 0 var(--space-sm); }
+  .legal-page__section ul { margin: 0 0 var(--space-sm); padding-left: 1.25rem; list-style: disc; }
+  .legal-page__section li { margin-bottom: var(--space-xs); }
+  .legal-page__footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-md); margin-top: var(--space-lg); padding: var(--space-lg) var(--space-xl); border-top: 1px solid var(--color-border); font-size: var(--type-small); }
+  .legal-page__footer a { color: var(--color-orange-dark); font-weight: 700; text-decoration: underline; }
+  /* position: relative keeps the global button tap area (::after) on the link itself, not the whole form. */
+  .auth-inline-link { position: relative; display: inline; height: auto; min-height: 0; padding: 0; border: 0; background: none; color: var(--color-orange-dark); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+  /* Privacy Notice / Terms of Use inside the app: full screen on phones, a centred panel on desktop. */
+  .legal-sheet { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: center; background: rgba(30, 26, 23, 0.45); }
+  /* Slides in like a new screen; the panel stays solid so the screen behind never shows through. */
+  .legal-sheet__panel { display: flex; width: 100%; max-width: 760px; height: 100%; flex-direction: column; background: var(--color-surface); animation: legal-sheet-in .2s ease-out; }
+  @keyframes legal-sheet-in { from { transform: translateX(32px); } to { transform: none; } }
+  .legal-sheet__header { display: flex; flex: none; align-items: center; gap: var(--space-sm); min-height: 56px; padding: var(--space-sm) var(--space-md); padding-top: max(var(--space-sm), env(safe-area-inset-top)); border-bottom: 1px solid var(--color-border); }
+  .legal-sheet__header h2 { margin: 0; color: var(--color-ink); font-size: var(--type-title); line-height: var(--line-title); font-weight: 800; }
+  .legal-sheet__back { display: grid; flex: none; place-items: center; width: 40px; height: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-ink); cursor: pointer; }
+  .legal-sheet__back:hover { background: var(--color-warm); }
+  .legal-sheet__body { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding-bottom: max(var(--space-xl), env(safe-area-inset-bottom)); }
+  .legal-sheet__date { margin: var(--space-lg) var(--space-xl) 0; color: var(--color-ink-soft); font-size: var(--type-small); }
+  .legal-sheet__body .legal-page__section { padding-inline: var(--space-xl); }
+  .legal-sheet__footer { margin-top: var(--space-lg); padding: var(--space-lg) var(--space-xl) 0; border-top: 1px solid var(--color-border); }
+  .legal-sheet__switch { height: auto; min-height: 0; padding: 0; border: 0; background: none; color: var(--color-orange-dark); font-size: var(--type-body); font-weight: 700; cursor: pointer; }
+  @media (min-width: 1024px) {
+    .legal-sheet { align-items: center; padding: var(--space-xl); }
+    .legal-sheet__panel { height: min(100%, 860px); overflow: hidden; border-radius: var(--radius-2xl); box-shadow: var(--shadow-float); }
+  }
+
+  /* Profile settings rows: icon tile, label with a hint, arrow. */
+  .settings-row { display: flex; width: 100%; height: auto; min-height: 68px; align-items: center; gap: var(--space-md); padding: var(--space-md) var(--space-list-row); border: 0; background: transparent; color: var(--color-ink); text-align: left; cursor: pointer; transition: background-color .15s ease; }
+  .settings-row:hover { background: #FCFBF9; }
+  .settings-row--static, .settings-row--static:hover { cursor: default; background: transparent; }
+  .settings-row__icon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 12px; color: var(--color-orange-dark); background: var(--color-orange-soft); }
+  .settings-row__text { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; gap: 2px; }
+  .settings-row__label { color: var(--color-ink); font-size: var(--type-body); line-height: var(--line-body); font-weight: 600; }
+  .settings-row__hint { color: var(--color-ink-soft); font-size: var(--type-small); line-height: var(--line-small); }
+  .settings-row__chevron { flex: none; color: var(--color-ink-soft); }
+  .settings-row--danger .settings-row__icon { color: var(--color-danger); background: var(--color-danger-bg); }
+  .settings-row--danger .settings-row__label { color: var(--color-danger); }
 }
 
 @media (min-width: 480px) {

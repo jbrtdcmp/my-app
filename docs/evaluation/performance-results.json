@@ -1,0 +1,90 @@
+{
+  "finished": "2026-11-28T03:12:16.238Z",
+  "api": "http://localhost/PASAKJA-main/api",
+  "users": 100,
+  "cycles": 3,
+  "normal": {
+    "seconds": 19.4,
+    "requests": [
+      {
+        "request": "book",
+        "count": 100,
+        "failed": 0,
+        "avg_ms": 140,
+        "p95_ms": 160,
+        "max_ms": 1842,
+        "within_3s_pct": 100,
+        "statuses": "201"
+      },
+      {
+        "request": "cancel",
+        "count": 100,
+        "failed": 0,
+        "avg_ms": 54,
+        "p95_ms": 78,
+        "max_ms": 88,
+        "within_3s_pct": 100,
+        "statuses": "200"
+      }
+    ],
+    "nfr1_met": true
+  },
+  "load": {
+    "seconds": 17.5,
+    "total_requests": 1400,
+    "failed": 0,
+    "requests": [
+      {
+        "request": "login",
+        "count": 100,
+        "failed": 0,
+        "avg_ms": 4089,
+        "p95_ms": 5911,
+        "max_ms": 6017,
+        "within_3s_pct": 17,
+        "statuses": "200"
+      },
+      {
+        "request": "fare estimate",
+        "count": 100,
+        "failed": 0,
+        "avg_ms": 1607,
+        "p95_ms": 2443,
+        "max_ms": 2494,
+        "within_3s_pct": 100,
+        "statuses": "200"
+      },
+      {
+        "request": "book",
+        "count": 300,
+        "failed": 0,
+        "avg_ms": 1047,
+        "p95_ms": 2160,
+        "max_ms": 3155,
+        "within_3s_pct": 99.3,
+        "statuses": "201"
+      },
+      {
+        "request": "check ride",
+        "count": 600,
+        "failed": 0,
+        "avg_ms": 806,
+        "p95_ms": 1220,
+        "max_ms": 2645,
+        "within_3s_pct": 100,
+        "statuses": "200"
+      },
+      {
+        "request": "cancel",
+        "count": 300,
+        "failed": 0,
+        "avg_ms": 808,
+        "p95_ms": 1832,
+        "max_ms": 3068,
+        "within_3s_pct": 99.3,
+        "statuses": "200"
+      }
+    ],
+    "nfr2_met": true
+  }
+}

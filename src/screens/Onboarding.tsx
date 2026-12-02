@@ -11,7 +11,7 @@ const SLIDES: { eyebrow: string; eyebrowIcon: ReactNode; title: string; descript
     eyebrow: 'Book in seconds',
     eyebrowIcon: <IconLocation size={14}/>,
     title: 'Your tricycle, just a tap away',
-    description: 'Book a TODA-verified tricycle anywhere in Carrascal, Cantilan, Madrid, Carmen and Lanuza.',
+    description: 'Book a verified tricycle anywhere in Carrascal, Cantilan, Madrid, Carmen and Lanuza.',
     art: <BookingArt/>,
   },
   {
@@ -25,7 +25,7 @@ const SLIDES: { eyebrow: string; eyebrowIcon: ReactNode; title: string; descript
     eyebrow: 'Ride safe',
     eyebrowIcon: <IconShield size={14}/>,
     title: 'Verified drivers, shared trips',
-    description: 'Every driver is TODA-verified, with plate and body number shown. Share your live trip with someone you trust.',
+    description: 'Every driver is ID-checked, with plate, body number and tricycle color shown. Share your live trip with someone you trust.',
     art: <SafetyArt/>,
   },
 ];
@@ -137,11 +137,11 @@ function FareArt() {
 
 function SafetyArt() {
   return (
-    <svg viewBox="0 0 320 300" role="img" aria-label="A TODA driver ID card with a verified badge and a safety shield">
+    <svg viewBox="0 0 320 300" role="img" aria-label="A driver ID card with a verified badge and a safety shield">
       <Backdrop/>
       <rect x="54" y="96" width="212" height="132" rx="20" fill="#fff" stroke="#ECE6E0"/>
       <path d="M54 116a20 20 0 0 1 20-20h172a20 20 0 0 1 20 20v14H54Z" fill="#FCE9DC"/>
-      <text x="74" y="119" fontSize="10.5" fontWeight="800" fill="#A94C1B" letterSpacing=".08em">TODA DRIVER ID</text>
+      <text x="74" y="119" fontSize="10.5" fontWeight="800" fill="#A94C1B" letterSpacing=".08em">DRIVER ID</text>
       <circle cx="100" cy="174" r="26" fill="#E07A35"/>
       <circle cx="100" cy="166" r="9.5" fill="#fff"/>
       <path d="M83 192a17 13 0 0 1 34 0Z" fill="#fff"/>
@@ -149,7 +149,7 @@ function SafetyArt() {
       <text x="138" y="178" fontSize="10.5" fontWeight="600" fill="#6B625B">Plate SDS-1234 · CRL-042</text>
       <rect x="138" y="188" width="92" height="22" rx="11" fill="#E8F5EE"/>
       <circle cx="151" cy="199" r="5" fill="#2F7A5A"/>
-      <text x="161" y="203" fontSize="10" fontWeight="800" fill="#2F7A5A">TODA verified</text>
+      <text x="161" y="203" fontSize="10" fontWeight="800" fill="#2F7A5A">Verified</text>
       <path d="M242 34 272 46v24c0 20-13 33-30 40-17-7-30-20-30-40V46Z" fill="#BF531A"/>
       <path d="m229 71 9 9 17-18" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
       <circle cx="70" cy="244" r="22" fill="#fff" stroke="#ECE6E0"/>

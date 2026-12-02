@@ -20,7 +20,8 @@ await rm(SHOTS, { recursive: true, force: true });
 await rm(FILES, { recursive: true, force: true });
 await mkdir(SHOTS, { recursive: true });
 await mkdir(FILES, { recursive: true });
-const BASE = 'http://localhost:5173';
+// UAT_BASE_URL runs the same scenarios against another server, e.g. the production build (vite preview).
+const BASE = process.env.UAT_BASE_URL || 'http://localhost:5173';
 const API = `${BASE}/api`;
 const DEMO = { passenger: process.env.PASAKJA_DEMO_PASSENGER_PHONE, driver: process.env.PASAKJA_DEMO_DRIVER_PHONE, admin: process.env.PASAKJA_DEMO_ADMIN_PHONE, password: process.env.PASAKJA_DEMO_PASSWORD };
 const UAT_PASSENGER = { name: 'UAT Passenger', phone: '9990000601', full: '+639990000601', password: 'Uat-passenger-2026', town: 'Carrascal' };
@@ -86,7 +87,7 @@ const scenarios = [
       expect(new URL(page.url()).pathname === '/sign-in', 'left the sign-in page');
       return { actual: 'Access refused with “We couldn’t sign you in with those details”; stayed on Sign in.', evidence: [await shot(page, 'UAT-02', 'wrong-password')] };
     } },
-  { id: 'UAT-03', feature: 'Passenger registration', role: 'Passenger', steps: 'Open Sign up, choose Passenger, fill in name, phone, town and password, tap Create account.', expected: 'A passenger account is created with the chosen town and the user is signed in.',
+  { id: 'UAT-03', feature: 'Passenger registration', role: 'Passenger', steps: 'Open Sign up, choose Passenger, fill in name, phone, town and password, tick the Terms and Privacy box, tap Create account.', expected: 'A passenger account is created with the chosen town and the user is signed in.',
     run: async () => {
       await P.goto(`${BASE}/sign-up`, { waitUntil: 'domcontentloaded' });
       await P.locator('input#auth-name').fill(UAT_PASSENGER.name);
@@ -95,6 +96,7 @@ const scenarios = [
       await P.locator('input#auth-password').fill(UAT_PASSENGER.password);
       await P.locator('input#auth-confirmPassword').fill(UAT_PASSENGER.password);
       const form = await shot(P, 'UAT-03', 'signup-form');
+      await P.locator('.auth-consent input[type="checkbox"]').check();
       await P.getByRole('button', { name: 'Create account' }).click();
       await P.waitForURL(url => url.pathname.startsWith('/passenger/'), { timeout: 20000 });
       const account = await login(UAT_PASSENGER.full, UAT_PASSENGER.password);
@@ -102,10 +104,10 @@ const scenarios = [
       state.passengerToken = account.token;
       return { actual: `Account created (phone saved as ${account.user.phone}, town Carrascal) and signed in to Home.`, evidence: [form, await shot(P, 'UAT-03', 'signed-in')] };
     } },
-  { id: 'UAT-04', feature: 'Driver registration with license photo', role: 'Driver', steps: 'Open Sign up, choose Driver, fill in details, plate, body number, TODA, license number, upload a license photo, tap Create account.', expected: 'A driver account is created as “pending” with the license photo saved for admin review.',
+  { id: 'UAT-04', feature: 'Driver registration with a valid ID', role: 'Driver', steps: 'Open Sign up, choose Driver, fill in details, franchise town, plate, body number, license number, choose the kind of valid ID and upload its photo, tick the Terms and Privacy box, tap Create account.', expected: 'A driver account is created as “pending” with the valid ID photo saved for admin review.',
     run: async () => {
       const art = await (await browser.newContext({ viewport: { width: 1200, height: 760 } })).newPage();
-      await art.setContent(`<body style="margin:0;font:28px sans-serif;background:#e8f1f8"><div style="margin:40px;padding:40px;border:4px solid #1F5F8B;border-radius:24px;background:#fff;height:560px"><h1 style="margin:0 0 20px;color:#1F5F8B">DRIVER'S LICENSE (SAMPLE)</h1><p>Name: <b>UAT DRIVER</b></p><p>License No.: <b>${UAT_DRIVER.license}</b></p><p style="color:#B03535">TEST IMAGE ONLY — NOT A REAL ID</p></div></body>`);
+      await art.setContent(`<body style="margin:0;font:28px sans-serif;background:#e8f1f8"><div style="margin:40px;padding:40px;border:4px solid #1F5F8B;border-radius:24px;background:#fff;height:560px"><h1 style="margin:0 0 20px;color:#1F5F8B">VALID ID (SAMPLE)</h1><p>Name: <b>UAT DRIVER</b></p><p>ID No.: <b>0000-0000-0000</b></p><p style="color:#B03535">TEST IMAGE ONLY — NOT A REAL ID</p></div></body>`);
       const license = await art.screenshot({ type: 'png' });
       await ND.goto(`${BASE}/sign-up`, { waitUntil: 'domcontentloaded' });
       await ND.locator('label.auth-role-option', { hasText: 'Driver' }).click();
@@ -116,22 +118,24 @@ const scenarios = [
       await ND.locator('input#auth-confirmPassword').fill(UAT_DRIVER.password);
       await ND.locator('input#auth-plateNumber').fill(UAT_DRIVER.plate);
       await ND.locator('input#auth-bodyNumber').fill(UAT_DRIVER.body);
-      await ND.locator('select#auth-todaName').selectOption('Carrascal TODA');
+      await ND.locator('select#auth-franchiseTown').selectOption('Carrascal');
       await ND.locator('input#auth-licenseNumber').fill(UAT_DRIVER.license);
-      await ND.locator('input#auth-id-photo').setInputFiles({ name: 'license.png', mimeType: 'image/png', buffer: license });
+      await ND.locator('select#auth-idType').selectOption('national_id');
+      await ND.locator('input#auth-id-photo').setInputFiles({ name: 'valid-id.png', mimeType: 'image/png', buffer: license });
       await ND.locator('img.auth-photo-preview').waitFor();
       await ND.locator('.auth-driver-section').scrollIntoViewIfNeeded();
       const form = await shot(ND, 'UAT-04', 'driver-signup-form');
+      await ND.locator('.auth-consent input[type="checkbox"]').check();
       await ND.getByRole('button', { name: 'Create account' }).click();
       await ND.waitForURL(url => url.pathname.startsWith('/driver/'), { timeout: 30000 });
       await tab(ND, 'Profile');
-      await ND.getByText('Your license photo is waiting for an admin to review it.').waitFor({ timeout: 15000 });
+      await ND.getByText('Your ID photo is waiting for an admin to review it.').waitFor({ timeout: 15000 });
       await ND.locator('.driver-id-card').scrollIntoViewIfNeeded();
       const account = await login(UAT_DRIVER.full, UAT_DRIVER.password);
       state.newDriver = account;
-      return { actual: 'Driver account created as pending; Profile shows the license photo is waiting for admin review.', evidence: [form, await shot(ND, 'UAT-04', 'driver-pending')] };
+      return { actual: 'Driver account created as pending; Profile shows the ID photo is waiting for admin review.', evidence: [form, await shot(ND, 'UAT-04', 'driver-pending')] };
     } },
-  { id: 'UAT-05', feature: 'Admin reviews license and approves driver', role: 'Admin', steps: 'Sign in as admin, open Dashboard → Drivers, tap Review ID on the new driver, compare the photo with the details, tap Approve.', expected: 'The license photo and details are shown; the driver becomes Verified and is notified.',
+  { id: 'UAT-05', feature: 'Admin reviews the valid ID and approves driver', role: 'Admin', steps: 'Sign in as admin, open Dashboard → Drivers, tap Review ID on the new driver, compare the photo with the details, tap Approve.', expected: 'The valid ID photo and details are shown; the driver becomes Verified and is notified.',
     run: async () => {
       await signIn(A, DEMO.admin, DEMO.password, '/admin/');
       await A.locator('[data-admin-tab="drivers"]').click();
@@ -145,7 +149,7 @@ const scenarios = [
       expect((await row.innerText()).toLowerCase().includes('verified'), 'row not verified');
       const [, alerts] = await api('alerts', { token: state.newDriver.token });
       expect(alerts.items?.some(item => item.type === 'driver_verified'), 'driver not notified');
-      return { actual: 'License photo and details shown side by side; after Approve the driver shows “Verified” and received “You’re approved”.', evidence: [dialog, await shot(A, 'UAT-05', 'driver-verified')] };
+      return { actual: 'Valid ID photo (National ID) and details shown side by side; after Approve the driver shows “Verified” and received “You’re approved”.', evidence: [dialog, await shot(A, 'UAT-05', 'driver-verified')] };
     } },
   { id: 'UAT-06', feature: 'Driver goes online', role: 'Driver', steps: 'Sign in as an approved driver, open Requests, switch to online.', expected: 'The driver is shown as online and ready to receive nearby ride requests.',
     run: async () => {
@@ -361,7 +365,7 @@ const scenarios = [
       await A.getByRole('button', { name: 'Done' }).click();
       await signIn(page, UAT_PASSENGER.full, temporary, '/passenger/');
       await tab(page, 'Profile');
-      await page.getByRole('button', { name: 'Change password' }).click();
+      await page.getByRole('button', { name: /Change the password you sign in with/ }).click();
       UAT_PASSENGER.password = 'Uat-passenger-new-2026';
       await page.getByLabel('Current password').fill(temporary);
       await page.getByLabel('New password', { exact: true }).fill(UAT_PASSENGER.password);
@@ -530,7 +534,7 @@ for (const scenario of scenarios) {
 }
 await browser.close();
 
-const summary = { started: startedAt.toISOString(), finished: new Date().toISOString(), environment: 'Local XAMPP (Apache, PHP 8.0, MariaDB 10.4) + Vite dev server, Chromium (Playwright) at 390×844 phone and 1440×900 desktop sizes', passed: results.filter(r => r.status === 'Pass').length, failed: results.filter(r => r.status === 'Fail').length, fareShown: state.fareText };
+const summary = { started: startedAt.toISOString(), finished: new Date().toISOString(), environment: `Local XAMPP (Apache, PHP 8.0, MariaDB 10.4) + ${process.env.UAT_BASE_URL ? 'production build (vite preview)' : 'Vite dev server'}, Chromium (Playwright) at 390×844 phone and 1440×900 desktop sizes`, passed: results.filter(r => r.status === 'Pass').length, failed: results.filter(r => r.status === 'Fail').length, fareShown: state.fareText };
 await writeFile(`${ROOT}/uat-results.json`, JSON.stringify({ summary, results }, null, 2));
 const escape = text => String(text).replace(/\|/g, '\\|');
 const table = ['| Test ID | Feature | Role | Steps | Expected result | Actual result | Status | Evidence |', '|---|---|---|---|---|---|---|---|',

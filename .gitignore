@@ -5,6 +5,7 @@ build/
 .env*
 !.env.example
 /api/config.local.php
+/demo-accounts.local.txt
 .vite/
 vite.config.*.timestamp-*
 *.tsbuildinfo
@@ -24,3 +25,12 @@ logs/
 /.opencode/
 /docs/ride-flow-after/full/
 scripts/uat/test-snapshot.json
+/deploy/
+
+# Respondent data stays off this public repository: photos of respondents, their encoded answers,
+# and reports that contain them (the final report's Appendix D photos, the IT experts' profiles in Week 11).
+/docs/implementation/
+/docs/evaluation/responses/
+/docs/evaluation/PASAKJA-Week11-Software-Evaluation-Report.docx
+/docs/final/*.docx
+/docs/final/*.pdf

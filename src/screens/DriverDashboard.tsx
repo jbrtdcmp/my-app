@@ -20,7 +20,7 @@ function RideRequestCard({ ride, onAccept, onDecline }: { ride: ApiRide; onAccep
         <span className="avatar avatar--small">{(ride.passenger_name || 'P').slice(0, 1).toUpperCase()}</span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold text-ink">{ride.passenger_name || 'Passenger'}</p>
-          <p className="text-xs text-ink-soft">{ride.pickup_distance_km != null ? `${ride.pickup_distance_km} km from you` : 'New request'} · {ride.municipality}</p>
+          <p className="text-xs text-ink-soft">{ride.pickup_distance_km != null ? `${ride.pickup_distance_km} km from you` : 'New request'} · {ride.destination_municipality && ride.destination_municipality !== ride.municipality ? `${ride.municipality} → ${ride.destination_municipality}` : ride.municipality}</p>
         </div>
         <div className="text-right">
           <p className="fare-amount">{fare !== null ? `₱${fare}` : 'Fare pending'}</p>
@@ -44,7 +44,9 @@ function RideRequestCard({ ride, onAccept, onDecline }: { ride: ApiRide; onAccep
       </div>
 
       <div className="mb-4 flex flex-wrap gap-2">
+        {ride.dispatch_role === 'way_back' && <span className="meta-pill meta-pill--way-back">Way back to {ride.destination_municipality}</span>}
         {ride.dispatch_phase === 'offer' && <span className="meta-pill bg-orange-soft text-orange-dark">Offered to you first</span>}
+        {ride.fare_breakdown?.is_placeholder && <span className="meta-pill fare-sample-pill">Sample fare</span>}
         <span className="meta-pill capitalize">{ride.ride_type.replace('_', ' ')}</span>
         <span className="meta-pill">Cash payment</span>
       </div>
@@ -84,8 +86,11 @@ export default function DriverDashboard({ onAcceptRide, onResumeRide }: DriverDa
       if (current) setRequestError(error instanceof Error ? error.message : 'Could not load requests.');
     }).finally(() => { if (current) setLoadingRequests(false); });
     void refresh();
-    const interval = window.setInterval(refresh, 8000);
-    return () => { current = false; window.clearInterval(interval); };
+    // Only while the app is on screen; a push notification brings the driver back for new requests.
+    const interval = window.setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, 8000);
+    const onVisible = () => { if (document.visibilityState === 'visible') void refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { current = false; window.clearInterval(interval); document.removeEventListener('visibilitychange', onVisible); };
   }, [isOnline]);
 
   // Nearest pickup first; requests without a distance (open to everyone) go last.
@@ -135,11 +140,13 @@ export default function DriverDashboard({ onAcceptRide, onResumeRide }: DriverDa
           </button>
         </section>
 
-        {/* TODA badge */}
+        {/* Approval and franchise town */}
         <div className={`verified-strip ${profile?.verification_status === 'verified' ? '' : 'verified-strip--pending'}`}>
           <IconTODA size={18}/>
-          <strong>{profile?.verification_status === 'verified' ? 'TODA verified' : 'Verification pending'}</strong>
-          <span className="min-w-0 truncate opacity-90">{profile ? `${profile.toda_name} · ${profile.plate_number} · ${profile.body_number}` : 'Driver details unavailable'}</span>
+          <strong>{profile?.verification_status === 'verified' ? 'Verified' : 'Verification pending'}</strong>
+          <span className="min-w-0 truncate opacity-90">{profile
+            ? [profile.franchise_town ? `${profile.franchise_town} franchise` : 'Franchise town not set', profile.plate_number, profile.body_number].filter(Boolean).join(' · ')
+            : 'Driver details unavailable'}</span>
         </div>
 
         {location.error && <div role="alert" className="notice notice--danger flex-col"><p>{location.error}</p><button type="button" onClick={location.retry} className="text-link">Retry location access</button></div>}

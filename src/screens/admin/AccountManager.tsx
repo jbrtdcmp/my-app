@@ -43,7 +43,7 @@ function SuspendDialog({ account, busy, error, onCancel, onConfirm }: {
         <FormField id="suspend-reason" label="Reason" error={fieldError || undefined}>
           <AppTextarea id="suspend-reason" rows={3} maxLength={255} value={reason} disabled={busy} autoFocus
             onChange={event => { setReason(event.target.value); setFieldError(''); }}
-            placeholder="e.g. Repeated passenger complaints; please visit the TODA office"/>
+            placeholder="e.g. Repeated passenger complaints; please contact the PASAKJA admin"/>
         </FormField>
         {error && <ErrorState className="mt-3" message={error}/>}
         <div className="mt-4 flex gap-2">

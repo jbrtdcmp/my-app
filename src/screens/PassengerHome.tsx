@@ -120,6 +120,10 @@ function FarePreview({ estimate, loading, error, hasPins }: { estimate: FareEsti
             )}
           </div>
           <div className="fare-card__total"><span>Total</span><strong>{peso(estimate.total)}</strong></div>
+          {/* Until an admin saves the town's official fare, the estimate uses a sample rate. */}
+          {estimate.is_placeholder && (
+            <p className="fare-card__sample" role="note">Sample fare, not yet confirmed by the town. Confirm the fare with your driver before the trip.</p>
+          )}
         </>
       )}
     </section>

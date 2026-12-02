@@ -21,11 +21,15 @@ export interface AuthPayload {
   plateNumber: string;
   bodyNumber: string;
   licenseNumber: string;
-  todaName: string;
+  // Drivers only: which valid government ID they upload (src/services/validIds.ts) and their franchise town.
+  idType: string;
+  franchiseTown: string;
   municipality?: string;
-  // Drivers only: resized photo of their license or ID (data URL) and vehicle type.
+  // Drivers only: resized photo of their valid ID (data URL) and vehicle type.
   idPhoto?: string;
   vehicleType?: string;
+  // Sign-up only: the user ticked the Terms of Use and Privacy Notice box.
+  acceptTerms?: boolean;
 }
 
 export interface RideRequest {
@@ -83,6 +87,7 @@ export interface ApiRide {
   pickup_label: string;
   destination_label: string;
   municipality: string;
+  destination_municipality?: string | null;
   ride_type: string;
   estimated_fare: number | null;
   final_fare: number | null;
@@ -99,24 +104,32 @@ export interface ApiRide {
   driver_phone?: string | null;
   plate_number?: string | null;
   body_number?: string | null;
+  // The driver's franchise town and that town's tricycle color, once a driver accepts.
+  franchise_town?: string | null;
+  tricycle_color?: string | null;
   // Driver ride lists only: distance from this driver to the pickup, and whether
   // the request is being offered driver by driver or is open to everyone.
   pickup_distance_km?: number | null;
   dispatch_phase?: 'offer' | 'open';
+  // Why the town rules let this driver take it: their franchise town, or on the way back to it.
+  dispatch_role?: DispatchRole;
 }
+
+export type DispatchRole = 'local' | 'way_back';
 
 export interface TrackingPoint { lat: number; lng: number; heading: number | null; accuracy?: number | null; last_seen_at?: string; stale?: boolean }
 export interface TrackingSnapshot {
   id: number;
   status: string;
   municipality: string;
+  destination_municipality: string | null;
   estimated_fare: number | null;
   final_fare: number | null;
   fare_distance_km: number | null;
   fare_breakdown: FareEstimate | null;
   pickup: { label: string; lat: number | null; lng: number | null };
   destination: { label: string; lat: number | null; lng: number | null };
-  driver: { id: number; name: string; phone: string; plate_number: string; body_number: string; toda_name: string } | null;
+  driver: { id: number; name: string; phone: string; plate_number: string; body_number: string; franchise_town: string | null; tricycle_color: string | null } | null;
   position: TrackingPoint | null;
   stale: boolean;
   eta_minutes: number | null;
@@ -166,17 +179,25 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     response = await fetch(`${API_BASE}/${path.replace(/^\//, '')}`, {
       ...init,
       headers,
-      credentials: 'omit',
+      // Same-site cookies must go along: free hosts such as InfinityFree answer requests without
+      // their browser-check cookie with a check page instead of passing them to PASAKJA.
+      // Sign-in itself uses the bearer token, not cookies.
+      credentials: 'same-origin',
     });
   } catch {
-    throw new ApiError('Could not connect to PASAKJA. Start Apache and MySQL in XAMPP, then try again.', 0);
+    throw new ApiError('Could not connect to PASAKJA. Check your internet connection, then try again.', 0);
   }
 
-  const result = await response.json().catch(() => ({})) as {
+  const parsed = await response.json().then(value => value, () => null) as ({
     error?: string;
     details?: Record<string, string>;
     estimate?: FareEstimate;
-  } & T;
+  } & T) | null;
+  // Anything that isn't PASAKJA's JSON (a host's check or error page) must not pass as success.
+  if (parsed === null && response.status !== 204) {
+    throw new ApiError('PASAKJA got an unexpected reply from the server. Reload the page and try again.', response.status || 0);
+  }
+  const result = (parsed ?? {}) as { error?: string; details?: Record<string, string>; estimate?: FareEstimate } & T;
   if (response.status === 401 && authToken && !path.startsWith('auth/login') && !path.startsWith('auth/register')) {
     storeAuthToken('');
     if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('pasakja:auth-expired'));
@@ -269,15 +290,15 @@ export async function sendDriverLocation(point: { lat: number; lng: number; head
   await request('driver/location', { method: 'POST', body: JSON.stringify(point) });
 }
 
-export interface DriverProfile { id: number; full_name: string; plate_number: string; body_number: string; license_number: string | null; toda_name: string; vehicle_type: string | null; has_id_photo: boolean; id_photo_uploaded_at: string | null; verification_status: string; total_rides: number; rides_today: number; earnings_today: number; rides_week: number; earnings_week: number; rides_month: number; earnings_month: number; earnings_total: number; rating: number }
+export interface DriverProfile { id: number; full_name: string; plate_number: string; body_number: string; license_number: string | null; id_type: string | null; franchise_town: string | null; tricycle_color: string | null; vehicle_type: string | null; has_id_photo: boolean; id_photo_uploaded_at: string | null; verification_status: string; total_rides: number; rides_today: number; earnings_today: number; rides_week: number; earnings_week: number; rides_month: number; earnings_month: number; earnings_total: number; rating: number }
 
 export async function getDriverProfile(): Promise<DriverProfile> {
   const result = await request<{ profile: Omit<DriverProfile, 'has_id_photo'> & { has_id_photo: number | string | boolean } }>('driver/profile');
   return { ...result.profile, has_id_photo: Boolean(Number(result.profile.has_id_photo)) };
 }
 
-export async function uploadDriverIdPhoto(image: string): Promise<void> {
-  await request('driver/id-photo', { method: 'PUT', body: JSON.stringify({ image }) });
+export async function uploadDriverIdPhoto(image: string, idType: string): Promise<void> {
+  await request('driver/id-photo', { method: 'PUT', body: JSON.stringify({ image, idType }) });
 }
 
 export async function getRideTracking(rideId: number): Promise<TrackingSnapshot> {
@@ -312,7 +333,7 @@ export async function revokeTripShare(rideId: number): Promise<void> {
   await request(`rides/${rideId}/share/revoke`, { method: 'POST', body: '{}' });
 }
 
-export interface PublicTripInfo { status: string; municipality: string | null; pickup: string; destination: string; driver: { name: string; plate_number: string } | null; position: { lat: number; lng: number; heading: number | null } | null; stale: boolean }
+export interface PublicTripInfo { status: string; municipality: string | null; pickup: string; destination: string; driver: { name: string; plate_number: string; franchise_town: string | null; tricycle_color: string | null } | null; position: { lat: number; lng: number; heading: number | null } | null; stale: boolean }
 
 export async function getPublicTrip(token: string): Promise<PublicTripInfo> {
   const result = await request<{ trip: PublicTripInfo }>(`trip/${encodeURIComponent(token)}`);
@@ -334,7 +355,7 @@ export async function updateEmergencyContact(contactId: number, phone: string): 
   await request(`admin/emergency-contacts/${contactId}`, { method: 'PATCH', body: JSON.stringify({ phone }) });
 }
 
-export interface AdminDriver { id: number; full_name: string; phone: string; plate_number: string; body_number: string; license_number: string | null; toda_name: string; vehicle_type: string | null; has_id_photo: boolean; id_photo_uploaded_at: string | null; verification_status: string; last_seen_at: string | null }
+export interface AdminDriver { id: number; full_name: string; phone: string; plate_number: string; body_number: string; license_number: string | null; id_type: string | null; franchise_town: string | null; tricycle_color: string | null; vehicle_type: string | null; has_id_photo: boolean; id_photo_uploaded_at: string | null; verification_status: string; last_seen_at: string | null }
 
 export async function getAdminDrivers(): Promise<AdminDriver[]> {
   const result = await request<{ drivers: AdminDriver[] }>('admin/drivers');
@@ -403,8 +424,9 @@ export interface ProfileUpdate {
   currentPassword?: string;
 }
 
-export async function updateProfile(input: ProfileUpdate): Promise<ApiUser> {
-  const result = await request<{ user: ApiUser }>('me', {
+// reviewRequired: an approved driver changed their name and is back in the admin review queue.
+export async function updateProfile(input: ProfileUpdate): Promise<{ user: ApiUser; reviewRequired: boolean }> {
+  const result = await request<{ user: ApiUser; review_required?: boolean }>('me', {
     method: 'PATCH',
     body: JSON.stringify({
       name: input.name,
@@ -414,7 +436,30 @@ export async function updateProfile(input: ProfileUpdate): Promise<ApiUser> {
       current_password: input.currentPassword ?? '',
     }),
   });
-  return result.user;
+  return { user: result.user, reviewRequired: Boolean(result.review_required) };
+}
+
+// ---- Phone notifications (Web Push); see services/push.ts
+export async function getPushConfig(): Promise<{ enabled: boolean; public_key: string | null }> {
+  return request<{ enabled: boolean; public_key: string | null }>('push/config');
+}
+
+export async function savePushSubscription(subscription: PushSubscriptionJSON): Promise<void> {
+  await request('push/subscription', { method: 'PUT', body: JSON.stringify(subscription) });
+}
+
+export async function deletePushSubscription(endpoint: string): Promise<void> {
+  await request('push/subscription', { method: 'DELETE', body: JSON.stringify({ endpoint }) });
+}
+
+export async function sendTestPush(): Promise<{ devices: number; sent: number }> {
+  return request<{ devices: number; sent: number }>('push/test', { method: 'POST', body: '{}' });
+}
+
+// Erases the account's personal details and signs out everywhere (passengers and drivers only).
+export async function deleteAccount(password: string): Promise<void> {
+  await request('me', { method: 'DELETE', body: JSON.stringify({ password }) });
+  storeAuthToken('');
 }
 
 export async function saveAvatar(image: string): Promise<string> {
@@ -492,6 +537,27 @@ export async function saveIntertownFare(origin: string, destination: string, fix
 
 export async function saveDiscounts(discounts: AdminFares['discounts']): Promise<AdminFares> {
   return request<AdminFares>('admin/fares/discounts', { method: 'PUT', body: JSON.stringify(discounts) });
+}
+
+// ---- Town franchise rules: each town's tricycle color and the way-back window (docs/TOWN_RULES.md)
+
+export interface TownRules {
+  towns: { municipality: string; tricycle_color: string | null; updated_at: string | null }[];
+  colors: string[];
+  return_window_minutes: number;
+  return_window_max: number;
+}
+
+export async function getTownRules(): Promise<TownRules> {
+  return request<TownRules>('towns');
+}
+
+export async function saveTownSettings(settings: { colors?: Record<string, string | null>; return_window_minutes?: number }): Promise<TownRules> {
+  return request<TownRules>('admin/towns', { method: 'PUT', body: JSON.stringify(settings) });
+}
+
+export async function setDriverFranchiseTown(driverId: number, franchiseTown: string): Promise<void> {
+  await request(`admin/drivers/${driverId}/town`, { method: 'PUT', body: JSON.stringify({ franchise_town: franchiseTown }) });
 }
 
 // ---- Place names for map pins

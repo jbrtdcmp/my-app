@@ -24,7 +24,7 @@ function toDraft(rule: MunicipalityFare): TownDraft {
 }
 
 function savedLabel(placeholder: boolean, updatedAt: string) {
-  return placeholder ? 'Sample rate — confirm with the TODA/LGU, then save' : `Saved ${formatWhen(updatedAt)}`;
+  return placeholder ? 'Sample rate — confirm with the town (LGU), then save' : `Saved ${formatWhen(updatedAt)}`;
 }
 
 function NumberField({ label, prefix, suffix, value, onChange, step = '0.5' }: { label: string; prefix?: string; suffix?: string; value: string; onChange: (value: string) => void; step?: string }) {

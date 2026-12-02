@@ -1,0 +1,24 @@
+{
+  "name": "PASAKJA — Tricycle rides",
+  "short_name": "PASAKJA",
+  "description": "Book a verified tricycle in Carrascal, Cantilan, Madrid, Carmen and Lanuza, Surigao del Sur. See the fare first, track your driver live and share your trip.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F6F4F1",
+  "theme_color": "#BF531A",
+  "lang": "en",
+  "categories": ["travel", "navigation"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "/screenshots/welcome-1.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Your tricycle, just a tap away" },
+    { "src": "/screenshots/welcome-2.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Know your fare before you ride" },
+    { "src": "/screenshots/welcome-3.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Verified drivers, shared trips" },
+    { "src": "/screenshots/sign-in.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Sign in or create a free account" }
+  ]
+}

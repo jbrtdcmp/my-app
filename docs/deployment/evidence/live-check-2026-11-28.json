@@ -1,0 +1,9 @@
+{
+  "checked": "2026-11-28T03:30:23.394Z",
+  "welcomeTitle": "PASAKJA | Book a tricycle",
+  "healthStatus": 200,
+  "health": "{\"ok\":true,\"service\":\"PASAKJA API\",\"database\":\"connected\"}",
+  "configStatus": 403,
+  "httpLandsOn": "https://pasakja.infinityfreeapp.com/",
+  "manifestStatus": 200
+}

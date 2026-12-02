@@ -6,6 +6,7 @@ import { interpolatePoint } from '../services/tracking';
 import { openDeviceNavigation, publicTripUrl, shareText } from '../services/platform';
 import { useDriverLocation } from '../hooks/useDriverLocation';
 import SosControl from '../components/SosControl';
+import { TricycleColorChip } from '../components/TricycleColor';
 import { StatusBadge } from '../components/ui';
 
 type RideStatus = 'arriving' | 'boarded' | 'completed';
@@ -87,7 +88,7 @@ export default function RideTracking({ onComplete, onCancelled = onComplete, isD
   useEffect(() => {
     if (!rideId || ['completed', 'cancelled'].includes(serverStatus)) return;
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 3500);
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, 3500);
     const onVisible = () => { if (document.visibilityState === 'visible') void refresh(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
@@ -178,12 +179,14 @@ export default function RideTracking({ onComplete, onCancelled = onComplete, isD
           <span className="avatar">{snapshot?.driver?.name?.slice(0, 1).toUpperCase() ?? <IconDriver size={20}/>}</span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-base font-bold text-ink">{snapshot?.driver?.name || 'Waiting for driver details'}</p>
-            {snapshot?.driver && <p className="flex items-center gap-1 text-xs font-semibold text-success"><IconTODA size={14}/>TODA verified · {snapshot.driver.toda_name}</p>}
+            {snapshot?.driver && <p className="flex items-center gap-1 text-xs font-semibold text-success"><IconTODA size={14}/>Verified driver</p>}
+            {/* What to look for when the tricycle arrives: each town paints its tricycles one color. */}
+            {snapshot?.driver?.franchise_town && <TricycleColorChip color={snapshot.driver.tricycle_color} town={snapshot.driver.franchise_town} className="mt-1"/>}
           </div>
           {snapshot?.driver?.phone && <a href={`tel:${snapshot.driver.phone}`} aria-label="Call driver" className="btn-icon text-success"><IconPhone size={18}/></a>}
         </div>
 
-        {snapshot?.driver && <dl className="plate-grid"><div><dt>Plate</dt><dd>{snapshot.driver.plate_number}</dd></div><div><dt>Body no.</dt><dd>{snapshot.driver.body_number}</dd></div><div><dt>TODA</dt><dd>{snapshot.driver.toda_name}</dd></div></dl>}
+        {snapshot?.driver && <dl className="plate-grid"><div><dt>Plate</dt><dd>{snapshot.driver.plate_number}</dd></div><div><dt>Body no.</dt><dd>{snapshot.driver.body_number}</dd></div><div><dt>Franchise</dt><dd>{snapshot.driver.franchise_town || '—'}</dd></div></dl>}
 
         <div className="rounded-2xl border border-border p-4">
           <div className="route-line">

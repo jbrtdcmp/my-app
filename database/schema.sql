@@ -55,7 +55,6 @@ CREATE TABLE IF NOT EXISTS driver_profiles (
   plate_number VARCHAR(32) NOT NULL,
   body_number VARCHAR(32) NOT NULL,
   license_number VARCHAR(64) NOT NULL,
-  toda_name VARCHAR(120) NOT NULL,
   verification_status ENUM('pending', 'verified', 'rejected') NOT NULL DEFAULT 'pending',
   last_lat DECIMAL(10,7) NULL,
   last_lng DECIMAL(10,7) NULL,
