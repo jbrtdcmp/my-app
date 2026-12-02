@@ -1,17 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>PASAKJA</title>
-  <defs>
-    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#F0924A"/>
-      <stop offset="1" stop-color="#B84E17"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="18" fill="url(#tile)"/>
-  <path fill="#FFFFFF" d="M17 19a5 5 0 0 1 5-5h15.6a5 5 0 0 1 4.6 3l4.7 10.9A3.6 3.6 0 0 1 43.6 33H26v8h-9Z"/>
-  <path fill="#C9581E" d="M26 21h9.4a1.6 1.6 0 0 1 1.5 1l2.3 5.4A1.2 1.2 0 0 1 38.1 29H26Z"/>
-  <circle cx="21.5" cy="44" r="6.5" fill="#FFFFFF"/>
-  <circle cx="21.5" cy="44" r="2.6" fill="#C9581E"/>
-  <circle cx="41" cy="40" r="5.4" fill="#FFFFFF"/>
-  <circle cx="41" cy="40" r="2.1" fill="#C9581E"/>
-  <path d="M8 55c6-3 11-3 16 0s10 3 16 0 10-3 16 0" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="2.8" stroke-linecap="round" fill="none"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><title>PASAKJA</title><defs><linearGradient id="pk-tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9A1F"/><stop offset=".5" stop-color="#F7740F"/><stop offset="1" stop-color="#E2490C"/></linearGradient><clipPath id="pk-clip"><rect width="1024" height="1024" rx="224"/></clipPath></defs><rect width="1024" height="1024" rx="224" fill="url(#pk-tile)"/><g clip-path="url(#pk-clip)" fill-opacity="0.22"><path d="M0 610C200 520 380 500 560 430C740 360 880 300 1024 250V470C880 520 740 600 560 640C380 680 200 690 0 760Z" fill="#FFB347"/><path d="M0 820C200 740 400 760 600 820C780 875 900 860 1024 800V1024H0Z" fill="#C93C08"/></g><g><g transform="translate(-13.8 -2.1) scale(0.84)"><path d="M231 332A170 170 0 0 1 401 162H851A170 170 0 0 1 1021 332V760C1021 850 952 900 867 918L956 912L692 1004H560L296 912L385 918C300 900 231 850 231 760ZM322 324A105 105 0 0 1 427 219H825A105 105 0 0 1 930 324V699.5Q930 789.5 853.5 836.9L716 922.2V850H536V922.2L398.5 836.9Q322 789.5 322 699.5Z" fill="#FFFFFF" fill-rule="evenodd"/><path d="M446 290L806 400L446 510L806 620L446 730L918 790" fill="none" stroke="#FFFFFF" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/><g fill="#FFFFFF"><circle cx="446" cy="290" r="46"/><circle cx="806" cy="400" r="46"/><circle cx="446" cy="510" r="46"/><circle cx="806" cy="620" r="46"/><circle cx="446" cy="730" r="46"/></g><g fill="none" stroke="#B9481A" stroke-width="12" stroke-linecap="round"><path d="M518.7 312.2L546.5 320.7"/><path d="M580.9 331.2L608.8 339.7"/><path d="M643.2 350.3L671.1 358.8"/><path d="M705.5 369.3L733.3 377.8"/><path d="M733.3 422.2L705.5 430.7"/><path d="M671.1 441.2L643.2 449.7"/><path d="M608.8 460.3L580.9 468.8"/><path d="M546.5 479.3L518.7 487.8"/><path d="M518.7 532.2L546.5 540.7"/><path d="M580.9 551.2L608.8 559.7"/><path d="M643.2 570.3L671.1 578.8"/><path d="M705.5 589.3L733.3 597.8"/><path d="M733.3 642.2L705.5 650.7"/><path d="M671.1 661.2L643.2 669.7"/><path d="M608.8 680.3L580.9 688.8"/><path d="M546.5 699.3L518.7 707.8"/></g><g fill="#4A2116"><circle cx="446" cy="290" r="29"/><circle cx="806" cy="400" r="29"/><circle cx="446" cy="510" r="29"/><circle cx="806" cy="620" r="29"/><circle cx="446" cy="730" r="29"/></g><path d="M484 840H768" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/><ellipse cx="626" cy="846" rx="86" ry="47" fill="#FFFFFF"/><path d="M560 1004V918A66 66 0 0 1 692 918V1004Z" fill="#B83C0C"/><rect x="585" y="864" width="82" height="198" rx="41" fill="#FFFFFF"/></g></g></svg>

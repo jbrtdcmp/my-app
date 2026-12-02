@@ -1,11 +1,11 @@
 {
   "summary": {
-    "started": "2026-11-25T16:01:06.259Z",
-    "finished": "2026-11-25T16:02:37.799Z",
-    "environment": "Local XAMPP (Apache, PHP 8.0, MariaDB 10.4) + Vite dev server, Chromium (Playwright) at 390×844 phone and 1440×900 desktop sizes",
+    "started": "2026-11-26T23:15:56.583Z",
+    "finished": "2026-11-26T23:18:15.447Z",
+    "environment": "Local XAMPP (Apache, PHP 8.0, MariaDB 10.4) + production build (vite preview), Chromium (Playwright) at 390×844 phone and 1440×900 desktop sizes",
     "passed": 28,
     "failed": 0,
-    "fareShown": "Fixed fare Cash Base fare (includes 1 km) ₱30 Total ₱30"
+    "fareShown": "Fixed fare Cash Base fare (includes 1 km) ₱30 Total ₱30 Sample fare, not yet confirmed by the town. Confirm the fare with your driver before the trip."
   },
   "results": [
     {
@@ -32,7 +32,7 @@
       "evidence": [
         "UAT-02-wrong-password.png"
       ],
-      "seconds": 1
+      "seconds": 3
     },
     {
       "id": "UAT-03",
@@ -46,35 +46,35 @@
         "UAT-03-signup-form.png",
         "UAT-03-signed-in.png"
       ],
-      "seconds": 2
+      "seconds": 4
     },
     {
       "id": "UAT-04",
-      "feature": "Driver registration with license photo",
+      "feature": "Driver registration with a valid ID",
       "role": "Driver",
-      "steps": "Open Sign up, choose Driver, fill in details, franchise town, plate, body number, license number, TODA (optional), upload a license photo, tick the Terms and Privacy box, tap Create account.",
-      "expected": "A driver account is created as “pending” with the license photo saved for admin review.",
-      "actual": "Driver account created as pending; Profile shows the license photo is waiting for admin review.",
+      "steps": "Open Sign up, choose Driver, fill in details, franchise town, plate, body number, license number, choose the kind of valid ID and upload its photo, tick the Terms and Privacy box, tap Create account.",
+      "expected": "A driver account is created as “pending” with the valid ID photo saved for admin review.",
+      "actual": "Driver account created as pending; Profile shows the ID photo is waiting for admin review.",
       "status": "Pass",
       "evidence": [
         "UAT-04-driver-signup-form.png",
         "UAT-04-driver-pending.png"
       ],
-      "seconds": 3
+      "seconds": 6
     },
     {
       "id": "UAT-05",
-      "feature": "Admin reviews license and approves driver",
+      "feature": "Admin reviews the valid ID and approves driver",
       "role": "Admin",
       "steps": "Sign in as admin, open Dashboard → Drivers, tap Review ID on the new driver, compare the photo with the details, tap Approve.",
-      "expected": "The license photo and details are shown; the driver becomes Verified and is notified.",
-      "actual": "License photo and details shown side by side; after Approve the driver shows “Verified” and received “You’re approved”.",
+      "expected": "The valid ID photo and details are shown; the driver becomes Verified and is notified.",
+      "actual": "Valid ID photo (National ID) and details shown side by side; after Approve the driver shows “Verified” and received “You’re approved”.",
       "status": "Pass",
       "evidence": [
         "UAT-05-review-license.png",
         "UAT-05-driver-verified.png"
       ],
-      "seconds": 3
+      "seconds": 5
     },
     {
       "id": "UAT-06",
@@ -87,7 +87,7 @@
       "evidence": [
         "UAT-06-driver-online.png"
       ],
-      "seconds": 5
+      "seconds": 6
     },
     {
       "id": "UAT-07",
@@ -101,7 +101,7 @@
         "UAT-07-fare-before-booking.png",
         "UAT-07-finding-tricycle.png"
       ],
-      "seconds": 5
+      "seconds": 7
     },
     {
       "id": "UAT-08",
@@ -109,14 +109,14 @@
       "role": "Driver",
       "steps": "As the online driver nearby, wait for the request card, tap Accept.",
       "expected": "The request appears for the nearest driver with pickup, destination and fare; after Accept both sides see the ride details.",
-      "actual": "Request card showed pickup, destination and fare; after Accept the driver got the trip screen and the passenger saw the driver details (ride #81).",
+      "actual": "Request card showed pickup, destination and fare; after Accept the driver got the trip screen and the passenger saw the driver details (ride #105).",
       "status": "Pass",
       "evidence": [
         "UAT-08-request-card.png",
         "UAT-08-driver-trip-screen.png",
         "UAT-08-passenger-driver-assigned.png"
       ],
-      "seconds": 4
+      "seconds": 11
     },
     {
       "id": "UAT-09",
@@ -142,7 +142,7 @@
       "evidence": [
         "UAT-10-shared-trip-page.png"
       ],
-      "seconds": 3
+      "seconds": 4
     },
     {
       "id": "UAT-11",
@@ -156,7 +156,7 @@
         "UAT-11-complete-ride-button.png",
         "UAT-11-after-complete.png"
       ],
-      "seconds": 4
+      "seconds": 5
     },
     {
       "id": "UAT-12",
@@ -169,7 +169,7 @@
       "evidence": [
         "UAT-12-rate-driver.png"
       ],
-      "seconds": 1
+      "seconds": 2
     },
     {
       "id": "UAT-13",
@@ -182,7 +182,7 @@
       "evidence": [
         "UAT-13-ride-notifications.png"
       ],
-      "seconds": 0
+      "seconds": 1
     },
     {
       "id": "UAT-14",
@@ -195,7 +195,7 @@
       "evidence": [
         "UAT-14-ride-history.png"
       ],
-      "seconds": 0
+      "seconds": 1
     },
     {
       "id": "UAT-15",
@@ -209,7 +209,7 @@
         "UAT-15-finding-before-cancel.png",
         "UAT-15-back-home.png"
       ],
-      "seconds": 5
+      "seconds": 6
     },
     {
       "id": "UAT-16",
@@ -222,7 +222,7 @@
       "evidence": [
         "UAT-16-pin-street-name.png"
       ],
-      "seconds": 0
+      "seconds": 1
     },
     {
       "id": "UAT-17",
@@ -237,7 +237,7 @@
         "UAT-17-admin-sos.png",
         "UAT-17-admin-sos-resolved.png"
       ],
-      "seconds": 2
+      "seconds": 3
     },
     {
       "id": "UAT-18",
@@ -279,7 +279,7 @@
         "files/UAT-20-report.pdf",
         "files/UAT-20-report.xlsx"
       ],
-      "seconds": 2
+      "seconds": 3
     },
     {
       "id": "UAT-21",
@@ -294,7 +294,7 @@
         "UAT-21-admin-temp-password.png",
         "UAT-21-password-changed.png"
       ],
-      "seconds": 6
+      "seconds": 9
     },
     {
       "id": "UAT-22",
@@ -307,7 +307,7 @@
       "evidence": [
         "UAT-22-profile-photo.png"
       ],
-      "seconds": 1
+      "seconds": 2
     },
     {
       "id": "UAT-23",
@@ -335,7 +335,7 @@
         "UAT-24-home-tablet.png",
         "UAT-24-home-desktop.png"
       ],
-      "seconds": 9
+      "seconds": 14
     },
     {
       "id": "UAT-25",
@@ -350,7 +350,7 @@
         "UAT-25-account-suspended.png",
         "UAT-25-sign-in-refused.png"
       ],
-      "seconds": 4
+      "seconds": 9
     },
     {
       "id": "UAT-26",
@@ -363,7 +363,7 @@
       "evidence": [
         "UAT-26-driver-earnings.png"
       ],
-      "seconds": 1
+      "seconds": 2
     },
     {
       "id": "UAT-27",
@@ -377,7 +377,7 @@
         "UAT-27-edit-profile.png",
         "UAT-27-profile-saved.png"
       ],
-      "seconds": 3
+      "seconds": 5
     },
     {
       "id": "UAT-28",
@@ -385,13 +385,13 @@
       "role": "Driver / Passenger",
       "steps": "Passenger books a ride; the online driver taps Decline on the request card.",
       "expected": "The request leaves that driver’s list and the booking stays open for another driver instead of being assigned to them.",
-      "actual": "After Decline the request left the driver’s list; ride #83 stayed “finding” (not assigned to that driver), then the passenger cancelled it.",
+      "actual": "After Decline the request left the driver’s list; ride #107 stayed “finding” (not assigned to that driver), then the passenger cancelled it.",
       "status": "Pass",
       "evidence": [
         "UAT-28-request-before-decline.png",
         "UAT-28-after-decline.png"
       ],
-      "seconds": 11
+      "seconds": 13
     }
   ]
 }
