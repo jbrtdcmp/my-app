@@ -6,9 +6,7 @@
 
 ALTER TABLE driver_profiles
   -- The municipality whose franchise the tricycle runs under.
-  ADD COLUMN IF NOT EXISTS franchise_town VARCHAR(40) NULL AFTER toda_name,
-  -- TODA membership is optional; the franchise town is what matters.
-  MODIFY toda_name VARCHAR(120) NULL;
+  ADD COLUMN IF NOT EXISTS franchise_town VARCHAR(40) NULL AFTER license_number;
 
 -- Existing drivers: their home town is the best available guess for the franchise town.
 UPDATE driver_profiles dp JOIN users u ON u.id = dp.user_id

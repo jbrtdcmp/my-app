@@ -9,7 +9,7 @@ The API uses expiring bearer tokens, hashed passwords, and PDO prepared statemen
 ## One-time local setup
 
 1. Start **Apache** and **MySQL** in the XAMPP Control Panel.
-2. In phpMyAdmin, import `database/schema.sql`. It creates the `pasakja` database and its tables. Then import each file in `database/migrations/` in date order (oldest first): they add fares, live tracking, community alerts, password-reset requests, profile photos, driver license photos, account suspension, the public-launch tables (sign-in limits, consent, account deletion, push notifications), and the town franchise rules (`20261125_town_rules.sql`: franchise town per driver, destination town per ride, tricycle color per town, way-back window). Every migration is safe to run again.
+2. In phpMyAdmin, import `database/schema.sql`. It creates the `pasakja` database and its tables. Then import each file in `database/migrations/` in date order (oldest first): they add fares, live tracking, community alerts, password-reset requests, profile photos, driver license photos, account suspension, the public-launch tables (sign-in limits, consent, account deletion, push notifications), the town franchise rules (`20261125_town_rules.sql`: franchise town per driver, destination town per ride, tricycle color per town, way-back window), and valid IDs (`20261126_valid_ids.sql`: removes the TODA field and adds the ID type). Every migration is safe to run again.
 3. Copy `api/config.example.php` to `api/config.local.php`. Set your local database password there. The local config is ignored by Git, and the API refuses to run without it.
 4. For phone notifications, run `C:\xampp\php\php.exe scripts\generate-vapid-keys.php your-contact@example.com` and paste the three printed lines into `api/config.local.php`. Without them the app works, but the notifications card stays hidden.
 5. Copy `.env.example` to `.env.local`. Keep `VITE_API_BASE_URL=/api`; the Vite dev server forwards `/api` to `PASAKJA_API_PROXY_TARGET` (the Apache URL for this folder). Restart Vite after changing either value.
@@ -40,7 +40,7 @@ The seed script is for local testing only and refuses web requests. It reads the
 - **Server settings:** create `api/config.local.php` on the server with the host's database account (never the XAMPP root account or its blank password), the site's `https://` address in `allowed_origins`, and new VAPID keys from `scripts/generate-vapid-keys.php`.
 - **Who runs it:** set `VITE_OPERATOR_NAME` and `VITE_SUPPORT_CONTACT` in `.env.local` before `npm run build`. They appear in the Privacy Notice and Terms of Use (`/privacy`, `/terms`).
 - **HTTPS:** location and notifications only work on `https://`. Add the HTTPS redirect, `Strict-Transport-Security` for the pages, and a Content-Security-Policy on the host, after checking how its proxy reports HTTPS (a wrong rule causes an endless redirect).
-- **Data:** confirm the town fares and emergency hotline numbers with the TODA and LGU and save them in the dashboard; remove the demo accounts.
+- **Data:** confirm the town fares and emergency hotline numbers with each town's LGU and save them in the dashboard; remove the demo accounts.
 - **Backups:** set up a scheduled database export; free hosting has no automatic backups.
 - **Free services:** the public OpenStreetMap servers allow about one request per second for the whole app. The API respects that (straight-line estimates when it must wait), but heavy use needs a self-hosted or keyed routing service.
 
@@ -50,11 +50,11 @@ The seed script is for local testing only and refuses web requests. It reads the
 - **Bookings and rides:** one active booking per passenger; a driver can't accept a second ride while on one; only approved drivers can see or decline open requests.
 - **Input:** request bodies over 3 MB are refused; text fields must be text and fit their columns; PHP warnings are never shown.
 - **Map lookups:** 60 route or place lookups per user per minute, and one call per second to each OpenStreetMap service for the whole app; old cache rows are cleaned up.
-- **Drivers:** an approved driver who changes their name goes back to admin review; license photos can be re-sent at most every 5 minutes.
-- **Accounts:** suspending an account cancels its bookings that are still looking for a driver. Deleting an account (Profile → Privacy and account) erases name, phone, email, photos and license photo, signs out everywhere, and keeps ride records without a name.
+- **Drivers:** an approved driver who changes their name goes back to admin review; ID photos can be re-sent at most every 5 minutes.
+- **Accounts:** suspending an account cancels its bookings that are still looking for a driver. Deleting an account (Profile → Privacy and account) erases name, phone, email, photos and ID photo, signs out everywhere, and keeps ride records without a name.
 - **Headers:** the API answers with `Cache-Control: no-store`, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer` (plus HSTS on HTTPS); `public/.htaccess` adds safe headers for the pages.
 
-There is no SMS verification of phone numbers: no free SMS service exists. Admin approval of drivers (license photo), the sign-in limits and account suspension are the safeguards instead.
+There is no SMS verification of phone numbers: no free SMS service exists. Admin approval of drivers (valid ID photo), the sign-in limits and account suspension are the safeguards instead.
 
 ## Phone notifications and installing
 
@@ -73,13 +73,13 @@ PASAKJA is an installable web app (`public/manifest.webmanifest`, `public/sw.js`
 - `GET /rides/{id}`, `POST /rides/{id}/accept`, `POST /rides/{id}/decline`
 - `PATCH /rides/{id}/status`, `POST /rides/{id}/cancel`, `POST /rides/{id}/rating`
 - `GET /alerts` (community notices for the user's town plus their own ride, SOS and account notices)
-- `PUT /driver/id-photo` (a driver who isn't verified adds or replaces their license/ID photo; a rejected driver goes back to pending)
+- `PUT /driver/id-photo` (a driver who isn't verified adds or replaces their valid ID photo, body `image` and `idType`; a rejected driver goes back to pending)
 - `GET /places/reverse?lat=&lng=` (street name for a map pin, from OpenStreetMap, cached)
 - Admin: `GET /admin/accounts`, `POST /admin/accounts/{id}/suspend` (body `reason`, shown to the user at sign-in) and `POST /admin/accounts/{id}/reactivate`; `GET /admin/drivers/{id}/id-photo` (each view is logged), `GET|POST /admin/alerts`, `DELETE /admin/alerts/{id}`; `GET /admin/password-resets`, `POST /admin/password-resets/{id}/resolve|dismiss`; `GET /admin/fares`, `PUT /admin/fares/municipalities/{town}`, `PUT /admin/fares/intertown`, `PUT /admin/fares/discounts`; `PUT /admin/towns` (body `colors` {town: color or null} and/or `return_window_minutes`), `PUT /admin/drivers/{id}/town` (body `franchise_town`)
 
 ## Driver approval
 
-Driver sign-up requires the franchise town (where the tricycle is franchised) and a photo of the driver's license; TODA is optional. The browser shrinks the photo (up to 1600px) before upload, and the API refuses photos that are too small to read. In **Dashboard → Drivers**, **Review ID** shows the photo next to the license number, plate, body number, TODA and franchise town with that town's tricycle color; the admin can correct the franchise town there, and a driver can't be approved until it is set. Approve and Reject are in that dialog. Each town's tricycle color and the way-back window are in **Dashboard → Fares → Towns and tricycle colors**. The matching rules are in `docs/DISPATCH_ALGORITHM.md` and the reasons in `docs/TOWN_RULES.md`. ID photos are personal data: only admins can load them, one driver at a time, every view is recorded in `admin_activity_logs`, and the driver list never includes the photo itself. Phone numbers are stored as `+639…`, and sign-in accepts `0917…`, `917…` or `+63917…`.
+Driver sign-up requires the franchise town (where the tricycle is franchised), the license number, and a photo of one valid government ID with its type (`idType`: national_id, drivers_license, umid, sss, philhealth, passport, postal, voters, prc or tin). PASAKJA doesn't ask for a TODA, because drivers belong to different organizations. The browser shrinks the photo (up to 1600px) before upload, and the API refuses photos that are too small to read. In **Dashboard → Drivers**, **Review ID** shows the photo and its ID type next to the license number, plate, body number and franchise town with that town's tricycle color; the admin can correct the franchise town there, and a driver can't be approved until it is set. Approve and Reject are in that dialog. Each town's tricycle color and the way-back window are in **Dashboard → Fares → Towns and tricycle colors**. The matching rules are in `docs/DISPATCH_ALGORITHM.md` and the reasons in `docs/TOWN_RULES.md`. ID photos are personal data: only admins can load them, one driver at a time, every view is recorded in `admin_activity_logs`, and the driver list never includes the photo itself. Phone numbers are stored as `+639…`, and sign-in accepts `0917…`, `917…` or `+63917…`.
 
 ## Forgot password
 

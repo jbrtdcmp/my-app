@@ -122,6 +122,11 @@ check('accepting a ride tells the passenger a driver was found', rideNotificatio
 check('completing a ride shows the fare without trailing zeros', str_contains(rideNotificationForPassenger('completed', 25.0)[2], '₱25 '));
 check('steps without a notice return nothing', rideNotificationForPassenger('finding') === null);
 
+// Valid ID types for drivers
+check('a known ID type is accepted in any case', validIdType(' PhilHealth ') === 'philhealth' && validIdType('national_id') === 'national_id');
+check('an unknown, empty or non-text ID type is refused', validIdType('toda_id') === null && validIdType('') === null && validIdType(['national_id']) === null && validIdType(null) === null);
+check('every ID type has a label', count(VALID_ID_TYPES) === 10 && !in_array('', VALID_ID_TYPES, true));
+
 // Town settings (tricycle colors and the way-back window)
 [$towns, $townErrors] = validateTownSettingsInput(['colors' => ['madrid' => 'Blue', 'Carmen' => null, 'Lanuza' => ''], 'return_window_minutes' => '30']);
 check('town colors are stored in lower case under the proper town name', $towns['colors'] === ['Madrid' => 'blue', 'Carmen' => null, 'Lanuza' => null] && $townErrors === []);
